@@ -1,0 +1,20 @@
+[package]
+name = "twinberth"
+version = "0.1.0"
+edition = "2021"
+description = "Separate Claude desktop apps on Windows, side by side (unofficial)"
+license = "MIT"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+
+[profile.release]
+lto = true
+strip = true
+panic = "abort"

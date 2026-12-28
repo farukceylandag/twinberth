@@ -1,0 +1,41 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tests
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\run.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location app
+          npm ci
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          npm test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked --manifest-path src-tauri\Cargo.toml
+          exit $LASTEXITCODE
+      - name: Build the installer
+        working-directory: app
+        run: npm run build
+      - name: Publish as a pre-release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $installer = Get-ChildItem app\src-tauri\target\release\bundle\nsis\*.exe
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content SHA256SUMS.txt "$hash  $($installer.Name)"
+          gh release create $env:GITHUB_REF_NAME $installer.FullName SHA256SUMS.txt --prerelease --title $env:GITHUB_REF_NAME --notes-file docs\release-notes.md

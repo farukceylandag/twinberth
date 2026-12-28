@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twinberth</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <div id="splash" aria-hidden="true">
+    <div class="mark"><span class="berth back"></span><span class="berth front"></span></div>
+    <p class="word">Twinberth</p>
+  </div>
+
+  <header>
+    <img src="logo.svg" alt="" width="36" height="36">
+    <div class="titles">
+      <h1>Twinberth</h1>
+      <p data-text="tagline"></p>
+    </div>
+    <button id="refresh" class="ghost" data-text="refresh"></button>
+    <button id="new" class="primary" data-text="newInstance" disabled></button>
+  </header>
+
+  <main>
+    <section id="checks" class="checks" aria-live="polite"></section>
+    <section id="instances" class="grid" aria-live="polite"></section>
+    <footer data-text="disclaimer"></footer>
+  </main>
+
+  <dialog id="create" aria-labelledby="create-title">
+    <form method="dialog" novalidate>
+      <h2 id="create-title" data-text="newInstance"></h2>
+
+      <label><span data-text="nameLabel"></span>
+        <input name="name" maxlength="64" autocomplete="off" required>
+      </label>
+
+      <fieldset class="swatches">
+        <legend data-text="colorLabel"></legend>
+        <div id="colors"></div>
+      </fieldset>
+
+      <label><span data-text="historyLabel"></span><select name="shareHistoryWith"></select></label>
+      <label><span data-text="rulesLabel"></span><select name="shareRulesWith"></select></label>
+      <p class="hint" data-text="sharingHint"></p>
+
+      <label><span data-text="commandLabel"></span>
+        <input name="command" maxlength="41" autocomplete="off" spellcheck="false">
+      </label>
+
+      <p class="error" id="create-error" role="alert"></p>
+      <menu>
+        <button type="button" class="ghost" value="cancel" data-text="cancel"></button>
+        <button type="submit" class="primary" data-text="create"></button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="remove" aria-labelledby="remove-title">
+    <form method="dialog">
+      <h2 id="remove-title"></h2>
+      <p data-text="removeWarning"></p>
+      <label class="check"><input type="checkbox" name="deleteConfig"><span data-text="deleteConfig"></span></label>
+      <menu>
+        <button value="cancel" class="ghost" data-text="cancel"></button>
+        <button value="confirm" class="danger" data-text="remove"></button>
+      </menu>
+    </form>
+  </dialog>
+
+  <div id="busy" role="status" hidden>
+    <div class="mark loop"><span class="berth back"></span><span class="berth front"></span></div>
+    <p id="busy-text"></p>
+  </div>
+
+  <div id="toasts" aria-live="assertive"></div>
+</body>
+</html>

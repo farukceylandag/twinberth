@@ -38,6 +38,9 @@ which Claude Code account an app uses, it asks Claude Code (`claude auth status`
 One exception you choose yourself: `-Mcp` copies the named MCP server entries from `~/.claude.json` as they
 are, **including any keys or tokens written inside them**. Without `-Mcp` nothing is copied.
 
+Twinberth checks GitHub for a newer release when it starts and installs it when you press **Update Now**.
+Nothing about you or your apps is sent.
+
 ## Requirements
 
 - Windows 11, x64
@@ -69,7 +72,7 @@ follow.
 **Connect Account** signs Claude Code in for that app in your browser and opens the app, where you sign in with
 the same account. If that account is also connected elsewhere, the app's page says so and **Open** asks first.
 
-<p align="center"><img src="docs/images/edit.gif" alt="Changing the color of an app in the Edit window" width="720"></p>
+<p align="center"><img src="docs/images/edit.gif" alt="Editing the name, icon and color of an app" width="720"></p>
 
 ### 3. Or use a terminal
 

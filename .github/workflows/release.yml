@@ -18,10 +18,14 @@ jobs:
       - name: All checks
         shell: pwsh
         run: pwsh -NoProfile -File scripts\verify.ps1
-      - name: Build the installer
+      - name: Build and sign the installer
         working-directory: app
-        run: npm run build
-      - name: Publish as a pre-release
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        run: npm run build -- --config src-tauri/tauri.release.conf.json
+      - name: Publish the release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -29,4 +33,5 @@ jobs:
           $installer = Get-ChildItem app\src-tauri\target\release\bundle\nsis\*.exe
           $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content SHA256SUMS.txt "$hash  $($installer.Name)"
-          gh release create $env:GITHUB_REF_NAME $installer.FullName SHA256SUMS.txt --prerelease --title $env:GITHUB_REF_NAME --notes-file docs\release-notes.md
+          .\scripts\update-manifest.ps1 -Installer $installer.FullName -Tag $env:GITHUB_REF_NAME -Notes docs\release-notes.md -Out latest.json
+          gh release create $env:GITHUB_REF_NAME $installer.FullName SHA256SUMS.txt latest.json --title $env:GITHUB_REF_NAME --notes-file docs\release-notes.md

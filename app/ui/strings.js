@@ -29,6 +29,8 @@ export const text = {
   alsoIn: (names) => `This account is also connected in ${names.join(', ')}.`,
   sameAccountTitle: 'Same Account',
   openAnyway: 'Open Anyway',
+  available: (version) => `Twinberth ${version} is available.`,
+  updateNow: 'Update Now',
   size: 'Disk Space',
   megabytes: (mb) => (mb < 1000 ? `about ${mb} MB` : `about ${(mb / 1024).toFixed(1)} GB`),
   releases: "What's New",
@@ -39,6 +41,7 @@ export const text = {
   changes: [
     ['fix', 'Two extra apps now run side by side. Opening one no longer brings up the other.'],
     ['fix', 'An app that cannot be started now says why.'],
+    ['feature', 'Twinberth tells you about a newer version and installs it in one click.'],
     ['feature', 'Open the regular Claude Desktop from its page.'],
     ['feature', 'Rename an app from the Edit screen.'],
     ['feature', 'The tray shows the Claude mark in the color of each app.'],
@@ -90,6 +93,7 @@ export const text = {
     remove: 'Removing…',
     open: 'Opening…',
     connect: 'Opening the sign-in page…',
+    selfUpdate: 'Downloading the new version. Twinberth will restart.',
   },
   done: {
     create: 'Created. Open it and sign in with your other account.',

@@ -1,5 +1,5 @@
 // State, engine calls and dialogs. Drawing lives in view.js and picker.js, rules in form.js.
-import { element } from './dom.js';
+import { button, element } from './dom.js';
 import { canCreate, commandPattern, failedChecks, formError, hues, iconHue, shareChoices, suggestCommand } from './form.js';
 import { icon } from './icons.js';
 import { createPicker, iconData } from './picker.js';
@@ -332,6 +332,30 @@ for (const hue of hues) {
 }
 $('#create-picker').append(createIcon.node);
 $('#change-picker').append(changeIcon.node);
+
+// A newer release is offered once per start. No answer (offline, no release yet) means no banner.
+async function offerUpdate() {
+  const release = await window.__TAURI__.core.invoke('update_check').catch(() => null);
+  if (!release) return;
+  const install = button(text.updateNow, 'update', async () => {
+    setBusy(text.busy.selfUpdate);
+    try {
+      await window.__TAURI__.core.invoke('update_install');
+    } catch (error) {
+      toast(String(error), true);
+    }
+    setBusy('');
+  });
+  $('#update').replaceChildren(
+    element(
+      'div',
+      { className: 'alert alert-subtle-success flex items-center gap-2' },
+      element('span', { className: 'me-auto', textContent: text.available(release.version) }),
+      install,
+    ),
+  );
+}
+offerUpdate();
 
 // The splash stays until the first list is drawn, and long enough not to flash.
 const minimum = new Promise((done) => setTimeout(done, 900));

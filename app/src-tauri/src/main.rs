@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod engine;
+mod update;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -26,8 +27,9 @@ async fn engine(
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Changes::default())
-        .invoke_handler(tauri::generate_handler![engine])
+        .invoke_handler(tauri::generate_handler![engine, update::update_check, update::update_install])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if window.state::<Changes>().0.load(Ordering::SeqCst) > 0 {

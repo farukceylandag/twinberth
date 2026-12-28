@@ -8,7 +8,8 @@ installed app and without ever handling credentials.
 - No vendor files in this repository. Each copy is built on the user's PC from their own install.
 - Never read, copy or move sign-in tokens or credential files. MCP server entries are copied only when named.
 - Never delete what the tool did not create. In an adopted folder only the app's own items are removed, so files placed inside them go with them. Never force-close an app. Never ask for admin rights.
-- No telemetry.
+- No telemetry. On start the window asks GitHub once whether a newer release exists; nothing about you or
+  your apps is sent. An update is installed only when you press the button and its signature matches.
 - The Claude Code account of an app is asked of Claude Code itself (`claude auth status`). Its email address is
   shown in the window and never stored or logged. The account of the desktop app is not read at all.
 

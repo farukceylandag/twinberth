@@ -16,3 +16,4 @@ No release is made while an item marked **open** can lose data or sign-in.
 | Is the hidden Start entry plus our shortcut correct, with icon and name? | **open** | |
 | Two extra instances side by side; a second PC; Windows Home | **open** | |
 | Claude in Chrome and resuming a shared chat from an instance | **open** | |
+| Does an adopted instance still start after a rebuild? | **open** | one PC: after a color change Windows refused to activate it (`0x80070057`); Repair did not help. A newly created instance on the same PC starts |

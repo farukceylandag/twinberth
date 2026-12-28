@@ -103,5 +103,5 @@ export function welcomePage(allowed, onCreate) {
 
 export function notice(key) {
   const [title, fix] = text.checks[key];
-  return element('div', { className: 'alert alert-subtle-warning flex items-center gap-2' }, icon('alert'), element('span', {}, element('strong', { textContent: title }), ` — ${fix}`));
+  return element('div', { className: 'alert alert-subtle-warning flex items-center gap-2' }, icon('alert'), element('span', {}, element('strong', { textContent: title }), `. ${fix}`));
 }

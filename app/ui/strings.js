@@ -12,6 +12,9 @@ export const text = {
   iconLabel: 'Icon',
   iconOriginal: 'Original',
   iconUpload: 'Your Own Picture',
+  glyphs: { briefcase: 'Briefcase', home: 'Home', code: 'Code', star: 'Star', heart: 'Heart', flask: 'Flask', book: 'Book' },
+  // One name per hue offered in form.js.
+  colors: { 0: 'Orange', 80: 'Green', 140: 'Teal', 200: 'Blue', 260: 'Purple', 320: 'Pink' },
   iconHint: 'Quit the app first: it is rebuilt with the new icon.',
   changeIcon: 'Change Icon',
   save: 'Save',
@@ -80,8 +83,6 @@ export const text = {
     running: 'Quit that app first.',
     busy: 'Another operation is still running.',
     in_use: 'Other folders share from this one. Keep the folder, or remove those first.',
-    developer_mode_off: 'Developer Mode is off.',
     unknown_manifest: 'This version of the Claude app is not supported yet.',
-    up_to_date: 'Already up to date.',
   },
 };

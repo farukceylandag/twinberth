@@ -11,7 +11,9 @@ function Start-Instance([string]$Id) {
     if ((Get-UpdateDecision $main.version $state.sourceVersion $running) -eq 'ask' -and
         (Show-Question "A newer app version is available. Update '$($state.displayName)' now?" $state.displayName)) {
         # A failed update keeps the old version, so starting is still right.
-        try { $null = Update-Instance $Id } catch { Write-Warning "Update failed: $($_.Exception.Message)" }
+        # The launcher window is hidden, so a failure has to be shown in a box.
+        try { $result = Update-Instance $Id } catch { $result = New-Result 'failed' $_.Exception.Message }
+        if (-not $result.ok) { Show-Message "The update did not happen: $($result.message)" $state.displayName }
     }
     Get-ChildItem env: | Where-Object Name -like 'ANTHROPIC_*' | ForEach-Object { Remove-Item "env:$($_.Name)" }
     $blocked = @((Initialize-ConfigDirectory $state).blocked)

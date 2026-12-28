@@ -5,6 +5,6 @@
 function Invoke-Locked([string]$Id, [scriptblock]$Body) {
     $mutex = New-Object Threading.Mutex($false, "Local\$script:ProductName")
     try { $owned = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $owned = $true }
-    if (-not $owned) { $mutex.Dispose(); return New-Result 'busy' 'Another operation is running for this instance.' }
+    if (-not $owned) { $mutex.Dispose(); return New-Result 'busy' 'Another operation is still running.' }
     try { & $Body } finally { $mutex.ReleaseMutex(); $mutex.Dispose() }
 }

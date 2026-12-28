@@ -4,15 +4,13 @@
 
 Run more than one Claude Desktop app on Windows, side by side, each signed in to its own account.
 
-> **Experimental.** Creating and repairing apps has been tried on one PC only, and signing in to a newly
-> created app is not yet proven. Do not use it on data you cannot afford to lose.
+> **Experimental.** Creating, repairing and signing in have been tried on one PC only. Do not use it on data you cannot afford to lose. See
+> [what has been verified](docs/proofs.md).
 
 Twinberth is an independent project. It is **not affiliated with, endorsed by or supported by Anthropic**.
 "Claude" is a trademark of Anthropic.
 
-#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
-
-# What it does
+## What it does
 
 The Claude Desktop app allows one copy of itself and one signed-in account. Twinberth builds a second (third,
 fourth) registered Windows app from the copy **already installed on your PC**, so each has its own name,
@@ -31,9 +29,7 @@ Sign-in is never shared, and Twinberth never reads, copies or moves sign-in toke
 One exception you choose yourself: `-Mcp` copies the named MCP server entries from `~/.claude.json` as they
 are, **including any keys or tokens written inside them**. Without `-Mcp` nothing is copied.
 
-#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
-
-# Requirements
+## Requirements
 
 - Windows 11, x64
 - The Claude Desktop app, installed
@@ -41,9 +37,12 @@ are, **including any keys or tokens written inside them**. Without `-Mcp` nothin
 - About 1 GB of disk space per instance, and at least 2 GB free to create or update one
 - Claude Code, only if you want a terminal command per instance
 
-#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
+## Usage
 
-# Usage
+Install the app from the [releases page](https://github.com/farukceylandag/twinberth/releases) and press
+**New App**. The installer is not signed, so Windows warns about an unknown publisher.
+
+The same work can be done from a terminal:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File engine\twinberth.ps1 check
@@ -60,6 +59,8 @@ Every call prints one JSON object: `{ ok, code, message, data }`.
 | `check` | reports whether this PC can run an instance |
 | `create` | builds and registers a new instance |
 | `list` | shows instances, their health and whether an update is waiting |
+| `open` | starts an instance, offering an update first when the main app is newer |
+| `icon` | sets the picture of an instance from `-IconDataFile` (a base64 text file); without it, the original |
 | `update` | rebuilds an instance after the main app has updated |
 | `repair` | rebuilds an instance and restores its shortcuts and command |
 | `remove` | unregisters an instance. **This deletes the app data of that instance.** |
@@ -67,9 +68,7 @@ Every call prints one JSON object: `{ ok, code, message, data }`.
 | `mcp-list` | names of your MCP servers, to pass to `create -Mcp` |
 | `settings-diff`, `settings-apply` | compare and re-sync shared settings |
 
-#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
-
-# Risks
+## Risks
 
 - It edits a copy of the app's package manifest. An app update can break this at any time.
 - Check Anthropic's terms for your account before using it. Using several accounts to get around usage
@@ -77,29 +76,25 @@ Every call prints one JSON object: `{ ok, code, message, data }`.
 - Developer Mode lets unsigned packages be registered on your PC.
 - All instances write to the same application log folder.
 
-#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
-
-# Uninstall
+## Uninstall
 
 Remove every instance with `remove`, then delete `%USERPROFILE%\.twinberth`. Claude Code folders
 (`%USERPROFILE%\.claude-<name>`) are kept unless you pass `-DeleteConfig`.
 
-#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
+## Development
 
-# Development
-
-No dependencies and no build step. Tests use temporary folders and fake every Windows packaging call.
+The engine has no dependencies. The app needs Node 22 and Rust. Tests use temporary folders and fake every
+Windows packaging call; one command runs all of them:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File tests\run.ps1
-pwsh -NoProfile -File tests\run.ps1
+pwsh -File scripts\verify.ps1
 ```
+
+To look at the interface without building it: `npm run preview` in `app/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 See [docs/design.md](docs/design.md) for how it works and [docs/proofs.md](docs/proofs.md) for what has
 been verified on a real PC.
 
-#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
-
-# License
+## License
 
 [MIT](LICENSE)

@@ -1,0 +1,40 @@
+// Stands in for the engine in a browser. It keeps its made-up apps for the tab's lifetime, so creating,
+// updating and removing show on screen and survive a reload. `pictures` is put in front by serve.js.
+const tile = (turn) =>
+  pictures.icon &&
+  'data:image/svg+xml,' +
+    encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><image href="${pictures.icon}" width="96" height="96" style="filter:hue-rotate(${turn}deg)"/></svg>`,
+    );
+
+const version = '20.3155.2.0';
+const sample = [
+  { id: 'Work', displayName: 'Claude Work', health: 'ok', needsUpdate: false, version, command: 'work', color: '200', icon: tile(200), shareHistoryWith: '', shareRulesWith: 'main' },
+  { id: 'Side', displayName: 'Side project', health: 'ok', needsUpdate: true, version: '20.3155.1.0', command: '', color: '140', icon: tile(140), shareHistoryWith: 'Work', shareRulesWith: 'Work' },
+];
+const check = { windows11x64: true, sourceVersion: version, ...pictures, developerMode: true, freeDiskGb: 120, claudeCli: true };
+const empty = location.search.includes('empty');
+let apps = JSON.parse(sessionStorage.getItem('fake-apps')) ?? (empty ? [] : sample);
+
+const picture = (data, color) => (data ? `data:image/png;base64,${data}` : tile(color || 0));
+const change = (id, values) => (apps = apps.map((app) => (app.id === id ? { ...app, ...values(app) } : app)));
+
+const actions = {
+  create: (r) =>
+    apps.push({ id: `App${Date.now()}`, displayName: r.name, health: 'ok', needsUpdate: false, version, command: r.command, color: String(r.color), icon: picture(r.iconData, r.color), shareHistoryWith: r.shareHistoryWith, shareRulesWith: r.shareRulesWith }),
+  update: (r) => change(r.id, () => ({ needsUpdate: false, version })),
+  repair: (r) => change(r.id, () => ({ health: 'ok', needsUpdate: false, version })),
+  icon: (r) => change(r.id, (app) => ({ icon: picture(r.iconData, app.color) })),
+  remove: (r) => (apps = apps.filter((app) => app.id !== r.id)),
+};
+
+window.__TAURI__ = {
+  core: {
+    invoke: async (_, { request }) => {
+      if (!['check', 'list'].includes(request.action)) await new Promise((done) => setTimeout(done, 1500));
+      actions[request.action]?.(request);
+      sessionStorage.setItem('fake-apps', JSON.stringify(apps));
+      return { ok: true, code: 'ok', message: '', data: { check, list: apps }[request.action] ?? null };
+    },
+  },
+};

@@ -39,11 +39,11 @@ function New-Shortcuts($State, [switch]$SkipExisting) {
         $link = (New-Object -ComObject WScript.Shell).CreateShortcut($temp)
         $link.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
         $link.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -Command `"& (Join-Path `$env:USERPROFILE '$(Get-LauncherRelative $State.id)')`""
-        $icon = Join-Path $State.appDir 'app\Claude.exe'
+        $icon = @((Get-CustomIconPath $State.id 'ico'), (Get-TintIconPath $State.id)) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+        if (-not $icon) { $icon = Join-Path $State.appDir 'app\Claude.exe' }
         $userHome = (Get-UserHome).TrimEnd('\')
         if ($icon.StartsWith("$userHome\", [StringComparison]::OrdinalIgnoreCase)) { $icon = '%USERPROFILE%' + $icon.Substring($userHome.Length) }
-        $custom = Get-CustomIconPath $State.id 'ico'
-        $link.IconLocation = if (Test-Path -LiteralPath $custom) { "$custom,0" } else { "$icon,0" }
+        $link.IconLocation = "$icon,0"
         $link.Save()
         Move-Item -LiteralPath $temp -Destination $path -Force
     }

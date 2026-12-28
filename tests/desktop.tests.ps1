@@ -117,3 +117,18 @@ Test-That 'path entry is added once, kind kept, and removed' {
     }
     finally { Remove-Item $key -Recurse -Force }
 }
+
+Test-That 'a refused update is told to the person, and the app still starts' {
+    $null = New-ShellState
+    $script:told = ''; $script:started = $false
+    function Get-SourceApp { @{ version = '2.0.0.0' } }
+    function Get-RunningProcesses { }
+    function Show-Question { $true }
+    function Show-Message($Text) { $script:told = $Text }
+    function Update-Instance { New-Result 'low_disk' 'Not enough space.' }
+    function Start-InstanceAlias { $script:started = $true }
+    $saved = $env:CLAUDE_CONFIG_DIR
+    try { Start-Instance 'Work' } finally { $env:CLAUDE_CONFIG_DIR = $saved }
+    Assert-Equal $true $script:started
+    Assert-Equal $true ($script:told -like '*Not enough space.*')
+}

@@ -1,4 +1,4 @@
-﻿$script:ProductName = 'twinberth'   # codename; becomes permanent before the first release
+﻿$script:ProductName = 'twinberth'
 
 function Get-UserHome { if ($env:TWINBERTH_HOME) { $env:TWINBERTH_HOME } else { $env:USERPROFILE } }
 
@@ -19,5 +19,3 @@ function ConvertTo-InstanceId([string]$DisplayName) {
     if ($id.Length -gt 40) { $id = $id.Substring(0, 40) }
     $id
 }
-
-function ConvertTo-CommandName([string]$DisplayName) { (ConvertTo-InstanceId $DisplayName).ToLowerInvariant() }

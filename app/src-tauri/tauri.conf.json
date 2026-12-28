@@ -19,7 +19,7 @@
         "minHeight": 560,
         "center": true,
         "theme": "Dark",
-        "backgroundColor": "#0c0d17"
+        "backgroundColor": "#151515"
       }
     ],
     "security": {
@@ -29,13 +29,20 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "farukceylandag",
+    "copyright": "Copyright (c) 2026 farukceylandag",
+    "category": "DeveloperTool",
+    "shortDescription": "Separate Claude Desktop apps side by side (unofficial)",
+    "homepage": "https://github.com/farukceylandag/twinberth",
+    "license": "MIT",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
     "resources": {
       "../../engine/": "engine/"
     },
     "windows": {
       "nsis": {
-        "installMode": "currentUser"
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico"
       }
     }
   }

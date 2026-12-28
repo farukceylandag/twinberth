@@ -31,7 +31,8 @@ pub enum Request {
 
 impl Request {
     pub fn changes_something(&self) -> bool {
-        !matches!(self, Request::Check | Request::List | Request::Open { .. })
+        // Open can rebuild the app first, when the person accepts the offered update.
+        !matches!(self, Request::Check | Request::List)
     }
 
     /// The picture travels in a file: it is far longer than a command line may be.

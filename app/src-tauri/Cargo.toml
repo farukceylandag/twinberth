@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2021"
 description = "Separate Claude Desktop apps on Windows, side by side (unofficial)"
 license = "MIT"
+authors = ["farukceylandag"]
+repository = "https://github.com/farukceylandag/twinberth"
+homepage = "https://github.com/farukceylandag/twinberth"
 publish = false
 
 [build-dependencies]

@@ -40,17 +40,18 @@ function Read-IconData([string]$DataFile) {
     catch { }
 }
 
-# The picture, centred and square, on a canvas of the given size.
+# The picture, centred with its shape kept, on a transparent canvas of the given size.
 function Get-ScaledPng($Image, [int]$Width, [int]$Height) {
     $bitmap = New-Object Drawing.Bitmap $Width, $Height
     $graphics = [Drawing.Graphics]::FromImage($bitmap)
     $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
     $graphics.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-    $edge = [Math]::Min($Width, $Height)
+    $scale = [Math]::Min($Width / $Image.Width, $Height / $Image.Height)
+    $drawnWidth = [int][Math]::Round($Image.Width * $scale); $drawnHeight = [int][Math]::Round($Image.Height * $scale)
     # Without mirrored sampling at the border the outermost pixels come out half transparent.
     $attributes = New-Object Drawing.Imaging.ImageAttributes
     $attributes.SetWrapMode([Drawing.Drawing2D.WrapMode]::TileFlipXY)
-    $area = New-Object Drawing.Rectangle ([int](($Width - $edge) / 2)), ([int](($Height - $edge) / 2)), $edge, $edge
+    $area = New-Object Drawing.Rectangle ([int](($Width - $drawnWidth) / 2)), ([int](($Height - $drawnHeight) / 2)), $drawnWidth, $drawnHeight
     $graphics.DrawImage($Image, $area, 0, 0, $Image.Width, $Image.Height, [Drawing.GraphicsUnit]::Pixel, $attributes)
     $attributes.Dispose()
     $result = New-Object IO.MemoryStream
@@ -63,9 +64,29 @@ function Get-ScaledPng($Image, [int]$Width, [int]$Height) {
 # Saves the picture as PNG for the app and as ICO for the shortcuts.
 function Save-CustomIcon([string]$Id, [byte[]]$Png) {
     [IO.File]::WriteAllBytes((Get-CustomIconPath $Id), $Png)
+    Save-Ico (Get-CustomIconPath $Id 'ico') $Png
+}
+
+function Get-TintIconPath([string]$Id) { Join-Path (Split-Path (Get-StatePath $Id)) 'tint.ico' }
+
+# Shortcuts need an ICO of their own: the app's executable keeps the original colour.
+function Save-TintIcon([string]$Id, [string]$AssetsDir, [int]$Degrees) {
+    Remove-Item -LiteralPath (Get-TintIconPath $Id) -Force -ErrorAction SilentlyContinue
+    if (-not ($Degrees % 360)) { return }
+    $asset = Get-ChildItem -LiteralPath $AssetsDir -Filter *.png -ErrorAction SilentlyContinue |
+        Sort-Object { $_.Name -eq 'Square44x44Logo.targetsize-96.png' }, Length | Select-Object -Last 1
+    if (-not $asset) { return }
+    Add-Type -AssemblyName System.Drawing
+    $stream = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($asset.FullName))
+    $image = [Drawing.Image]::FromStream($stream)
+    Save-Ico (Get-TintIconPath $Id) (Get-ScaledPng $image 256 256)
+    $image.Dispose(); $stream.Dispose()
+}
+
+function Save-Ico([string]$Path, [byte[]]$Png) {
     # ICO header for one 256x256 PNG entry: reserved, type, count, size 0 = 256, planes, bits, length, offset.
     $header = [byte[]](0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 32, 0) + [BitConverter]::GetBytes([int]$Png.Length) + [BitConverter]::GetBytes([int]22)
-    [IO.File]::WriteAllBytes((Get-CustomIconPath $Id 'ico'), [byte[]]($header + $Png))
+    [IO.File]::WriteAllBytes($Path, [byte[]]($header + $Png))
 }
 
 function Remove-CustomIcon([string]$Id) {

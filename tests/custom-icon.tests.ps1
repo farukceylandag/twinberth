@@ -1,4 +1,4 @@
-. (Join-Path $PSScriptRoot 'support\Fakes.ps1')
+﻿. (Join-Path $PSScriptRoot 'support\Fakes.ps1')
 
 function New-Png([string]$Path, [int]$Size, [string]$Colour) {
     Add-Type -AssemblyName System.Drawing
@@ -64,4 +64,36 @@ Test-That 'a running app keeps its old icon' {
     Assert-Equal 'ok' (Repair-Instance 'Work').code
     Assert-Equal '96:ff00ff00' (Get-WorkCorner)
     Clear-Env
+}
+
+function Get-ShortcutIcon {
+    $copy = Join-Path $env:TWINBERTH_HOME 'read.lnk'
+    Copy-Item -LiteralPath (Join-Path $env:TWINBERTH_DESKTOP 'Work.lnk') $copy -Force
+    (New-Object -ComObject WScript.Shell).CreateShortcut($copy).IconLocation
+}
+
+Test-That 'the chosen colour reaches the shortcut' {
+    . $script:Fakes
+    New-Png (Join-Path $script:source $script:Asset) 96 'Red'
+    Assert-Equal 'ok' (New-Work @{ color = 120 }).code
+    Assert-Equal $true ((Get-ShortcutIcon) -like '%USERPROFILE%\*\tint.ico,0')
+    Clear-Env
+}
+Test-That 'a shortcut names the chosen picture relative to the user folder' {
+    . $script:Fakes
+    Assert-Equal 'ok' (New-Work @{ iconData = (New-IconData 'Lime') }).code
+    Assert-Equal $true ((Get-ShortcutIcon) -like '%USERPROFILE%\*\icon.ico,0')
+    Clear-Env
+}
+Test-That 'a picture that is not square keeps its shape' {
+    Add-Type -AssemblyName System.Drawing
+    $bitmap = New-Object Drawing.Bitmap 200, 100
+    $graphics = [Drawing.Graphics]::FromImage($bitmap); $graphics.Clear([Drawing.Color]::Lime); $graphics.Dispose()
+    $png = Get-ScaledPng $bitmap 100 100
+    $bitmap.Dispose()
+    $stream = New-Object IO.MemoryStream(, $png)
+    $result = New-Object Drawing.Bitmap $stream
+    Assert-Equal 0 $result.GetPixel(50, 5).A
+    Assert-Equal 'ff00ff00' $result.GetPixel(50, 50).Name
+    $result.Dispose(); $stream.Dispose()
 }

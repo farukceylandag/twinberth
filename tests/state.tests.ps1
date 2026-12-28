@@ -7,7 +7,6 @@ Test-That 'one or two letters are padded to a valid id' { Assert-Equal $true ((C
 Test-That 'name without latin letters still yields a valid id' {
     Assert-Equal $true ((ConvertTo-InstanceId '仕事') -cmatch '^App[0-9a-f]{6}$')
 }
-Test-That 'command name is the lowercase id' { Assert-Equal 'claude2' (ConvertTo-CommandName 'Claude 2') }
 Test-That 'state survives a profile with spaces and Turkish letters' {
     $env:TWINBERTH_HOME = Join-Path $env:TWINBERTH_HOME 'Zoë Müller'
     Save-State @{ id = 'Work'; displayName = 'İş' }

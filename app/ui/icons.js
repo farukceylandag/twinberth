@@ -7,8 +7,6 @@ export const paths = {
   repair: 'M14 7a4 4 0 0 0 5 5l-8 8a2.5 2.5 0 0 1-3.5-3.5l8-8M14 7l3-3',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   image: 'M4 5h16v14H4zM4 16l5-5 5 5 3-3 3 3M15 9h.01',
-  chat: 'M4 5h16v11H9l-5 4z',
-  terminal: 'M3 5h18v14H3zM7 9l3 3-3 3M13 15h4',
   alert: 'M12 4l9 16H3zM12 10v4M12 17h.01',
   // Pictures a person can give an app.
   briefcase: 'M4 8h16v11H4zM9 8V5h6v3M4 13h16',

@@ -1,4 +1,4 @@
-﻿# Design
+# Design
 
 ## Goal
 Several Claude Desktop apps on one Windows PC, each signed in to its own account, without touching the
@@ -38,6 +38,8 @@ installed app and without ever handling credentials.
 | `engine/lib/sharing/` | shared folders, settings and MCP servers |
 | `engine/lib/desktop/` | launcher, shortcuts, terminal command, PATH and icon |
 | `tests/` | one file per area; `tests/support/` holds the fakes and fixtures |
+| `app/` | Tauri desktop interface on top of the engine |
+| `playbooks/`, `scripts/` | maintainer tasks and the check script |
 
 ## Decisions
 - **PowerShell 5.1 compatible:** present on every supported PC, no runtime to install.
@@ -48,5 +50,6 @@ installed app and without ever handling credentials.
 macOS and Linux, switching accounts inside one window, merging the desktop apps' chat lists, renaming an
 existing instance.
 
-## Next
-A small desktop interface on top of the engine.
+## Interface
+Plain HTML, CSS and ES modules in a Tauri window. The shell accepts a fixed set of requests and hands them to
+the engine. Vendor pictures are read from the user's own install while running, never stored here.

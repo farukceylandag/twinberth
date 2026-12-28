@@ -4,7 +4,6 @@ import { iconHue } from './form.js';
 import { icon, paths } from './icons.js';
 import { text } from './strings.js';
 
-const glyphs = ['briefcase', 'home', 'code', 'star', 'heart', 'flask', 'book'];
 const size = 256;
 
 function canvas(draw) {
@@ -32,59 +31,61 @@ const contained = (image) =>
     pen.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
   });
 
-// `group` keeps the radio names of two pickers apart.
-export function createPicker(group, onChange) {
+// `group` keeps the radio names of two pickers apart. `onError` hears about a file that is no picture.
+export function createPicker(group, onChange, onError) {
+  // 'original', a glyph name, 'upload', or null for "nothing chosen yet".
   let chosen = 'original';
   let upload = null;
 
-  const choice = (value, label, content) => {
-    const input = element('input', { type: 'radio', name: group, value, className: 'sr-only', checked: value === chosen });
-    input.addEventListener('change', () => ((chosen = value), onChange()));
-    return element('label', { className: 'pick', title: label, ariaLabel: label }, input, content);
-  };
+  const file = element('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', className: 'sr-only', tabIndex: -1 });
+  const uploadButton = element('button', { type: 'button', className: 'pick', title: text.iconUpload, ariaLabel: text.iconUpload }, icon('image'));
+  uploadButton.addEventListener('click', () => file.click());
 
-  const file = element('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', className: 'sr-only' });
-  const uploadChoice = choice('upload', text.iconUpload, icon('image'));
+  const radios = Object.entries({ original: text.iconOriginal, ...text.glyphs }).map(([value, label]) => {
+    const input = element('input', { type: 'radio', name: group, value, className: 'sr-only' });
+    input.addEventListener('change', () => (show(value), onChange()));
+    const content = value === 'original' ? element('span', { textContent: label }) : icon(value);
+    return element('label', { className: 'pick', title: label }, input, content);
+  });
+
+  function show(value) {
+    chosen = value;
+    for (const label of radios) label.firstChild.checked = label.firstChild.value === value;
+    uploadButton.ariaPressed = String(value === 'upload');
+  }
+
   file.addEventListener('change', () => {
     const [picked] = file.files;
     if (!picked) return;
     const reader = new FileReader();
     reader.onload = () => {
       const image = new Image();
-      image.onload = () => {
-        upload = contained(image);
-        chosen = 'upload';
-        uploadChoice.querySelector('input').checked = true;
-        onChange();
-      };
+      image.onload = () => ((upload = contained(image)), show('upload'), onChange());
+      image.onerror = () => onError(text.errors.bad_icon);
       image.src = reader.result;
     };
     reader.readAsDataURL(picked);
+    file.value = '';
   });
-  uploadChoice.addEventListener('click', () => file.click());
 
-  const original = choice('original', text.iconOriginal, element('span', { textContent: text.iconOriginal }));
-  const node = element(
-    'div',
-    { className: 'picker' },
-    original,
-    ...glyphs.map((name) => choice(name, name, icon(name))),
-    uploadChoice,
-    file,
-  );
-
+  show(chosen);
   return {
-    node,
-    // The picture as a data URI, or '' for the original icon.
+    node: element('div', { className: 'picker' }, ...radios, uploadButton, file),
+    // The picture as a data URI, '' for the original icon, or null when nothing is chosen.
     picture(color) {
-      if (chosen === 'upload') return upload ?? '';
+      if (chosen === null) return null;
+      if (chosen === 'upload') return upload;
       return chosen === 'original' ? '' : drawn(chosen, color);
     },
-    reset() {
-      chosen = 'original';
+    // What to remember across a reload, and how to put it back.
+    state: () => ({ chosen, upload }),
+    restore(state) {
+      upload = state.upload;
+      show(state.chosen);
+    },
+    reset(value = 'original') {
       upload = null;
-      file.value = '';
-      original.querySelector('input').checked = true;
+      show(value);
     },
   };
 }

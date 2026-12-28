@@ -23,21 +23,9 @@ function installedPictures() {
     chatIcon: read('app/resources/JumpList-Chat-Dark.ico', 'x-icon'),
   };
 }
-const fake = `<script>
+const fake = `<script type="module">
 const pictures = ${JSON.stringify(installedPictures())};
-// A copy shows the original icon with its hue turned, like the engine does.
-const tile = (turn) => pictures.icon && 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><image href="' + pictures.icon + '" width="96" height="96" style="filter:hue-rotate(' + turn + 'deg)"/></svg>');
-const instances = [
-  { id: 'Work', displayName: 'Claude Work', health: 'ok', needsUpdate: false, version: '20.3155.2.0', command: 'work', color: '200', icon: tile(200), shareHistoryWith: '', shareRulesWith: 'main' },
-  { id: 'Side', displayName: 'Side project', health: 'ok', needsUpdate: true, version: '20.3155.1.0', command: '', color: '140', icon: tile(140), shareHistoryWith: 'Work', shareRulesWith: 'Work' },
-];
-const check = { windows11x64: true, sourceVersion: '20.3155.2.0', ...pictures, developerMode: true, freeDiskGb: 120, claudeCli: true };
-window.__TAURI__ = { core: { invoke: async (_, { request }) => {
-  if (!['check', 'list'].includes(request.action)) await new Promise((done) => setTimeout(done, 1500));
-  const data = { check, list: location.search.includes('empty') ? [] : instances }[request.action] ?? null;
-  return { ok: true, code: 'ok', message: '', data };
-} } };
-</script>`;
+${readFileSync(join(import.meta.dirname, 'fake.js'), 'utf8')}</script>`;
 
 createServer(async (request, response) => {
   const path = new URL(request.url, 'http://localhost').pathname;

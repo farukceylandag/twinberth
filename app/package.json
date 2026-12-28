@@ -2,6 +2,10 @@
   "name": "twinberth",
   "version": "0.1.0",
   "private": true,
+  "author": "farukceylandag",
+  "license": "MIT",
+  "repository": "github:farukceylandag/twinberth",
+  "homepage": "https://github.com/farukceylandag/twinberth#readme",
   "type": "module",
   "scripts": {
     "test": "node --test",

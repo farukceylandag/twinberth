@@ -13,10 +13,12 @@ const removeDialog = $('#remove');
 const iconDialog = $('#icon');
 let instances = [];
 let check = null;
-let selected = null;
+// The page and an unfinished form come back after a reload.
+let selected = localStorage.getItem('selected');
+const draftKey = 'create-draft';
 
-const createIcon = createPicker('create-icon', () => updatePreview());
-const changeIcon = createPicker('change-icon', () => {});
+const createIcon = createPicker('create-icon', () => (updatePreview(), saveDraft()), (message) => toast(message, true));
+const changeIcon = createPicker('change-icon', () => {}, (message) => toast(message, true));
 
 // One engine call. Always resolves to { ok, code, message, data }.
 async function engine(request) {
@@ -47,10 +49,11 @@ function setBusy(message) {
 async function run(request) {
   setBusy(text.busy[request.action]);
   const result = await engine(request);
+  // The cover stays until the screen shows the new state.
+  await refresh();
   setBusy('');
   if (!result.ok) toast(explain(result), true);
   else if (text.done[request.action]) toast(text.done[request.action]);
-  await refresh();
   return result;
 }
 
@@ -67,9 +70,27 @@ function openCreate() {
   for (const select of createForm.querySelectorAll('select')) {
     select.replaceChildren(...shareChoices(instances, text).map(([value, label]) => new Option(label, value)));
   }
+  restoreDraft();
   updatePreview();
   createDialog.showModal();
 }
+
+function saveDraft() {
+  const fields = Object.fromEntries(new FormData(createForm));
+  sessionStorage.setItem(draftKey, JSON.stringify({ fields, icon: createIcon.state(), commandTouched }));
+}
+
+function restoreDraft() {
+  const draft = JSON.parse(sessionStorage.getItem(draftKey));
+  if (!draft) return;
+  for (const [name, value] of Object.entries(draft.fields)) {
+    if (name !== 'create-icon') createForm.elements[name].value = value;
+  }
+  createIcon.restore(draft.icon);
+  commandTouched = draft.commandTouched;
+}
+
+const forgetDraft = () => sessionStorage.removeItem(draftKey);
 
 // Shows what is about to be created.
 function updatePreview() {
@@ -96,11 +117,13 @@ function askRemove(instance) {
 }
 
 function askIcon(instance) {
-  changeIcon.reset();
+  // Nothing is preselected, so saving without a choice changes nothing.
+  changeIcon.reset(null);
   iconDialog.returnValue = '';
   iconDialog.onclose = () => {
     if (iconDialog.returnValue !== 'confirm') return;
     const picture = changeIcon.picture(instance.color || 0);
+    if (picture === null) return;
     run({ action: 'icon', id: instance.id, iconData: picture && iconData(picture) });
   };
   iconDialog.showModal();
@@ -110,6 +133,7 @@ const pageActions = { run: (action, instance) => run({ action, id: instance.id }
 
 function select(id) {
   selected = id;
+  localStorage.setItem('selected', id ?? '');
   draw();
 }
 
@@ -127,8 +151,6 @@ function draw() {
     node.replaceChildren(named(text[node.dataset.brandText], check?.[node.dataset.brand]));
   }
   $('#new').disabled = !allowed;
-  // Our mark carries the Claude icon of this PC; the files we ship do not contain it.
-  if (check?.icon) for (const node of document.querySelectorAll('img[data-claude]')) node.src = check.icon;
 }
 
 async function refresh() {
@@ -159,6 +181,7 @@ createForm.addEventListener('submit', async (event) => {
   const before = new Set(instances.map((i) => i.id));
   const result = await run({ action: 'create', ...fields, iconData: picture && iconData(picture) });
   if (result.ok) {
+    forgetDraft();
     select(instances.find((i) => !before.has(i.id))?.id ?? selected);
     return;
   }
@@ -173,10 +196,13 @@ createForm.elements.name.addEventListener('input', () => {
   if (!commandTouched) createForm.elements.command.value = suggestCommand(createForm.elements.name.value);
 });
 createForm.addEventListener('input', () => updatePreview());
+createForm.addEventListener('input', () => queueMicrotask(saveDraft));
+// Cancel and Escape throw the draft away; a reload does not.
+createDialog.addEventListener('cancel', forgetDraft);
 createForm.elements.command.addEventListener('input', () => (commandTouched = true));
 createForm.addEventListener('reset', () => (commandTouched = false));
 
-createForm.querySelector('[value="cancel"]').addEventListener('click', () => createDialog.close());
+createForm.querySelector('[value="cancel"]').addEventListener('click', () => (forgetDraft(), createDialog.close()));
 $('#new').addEventListener('click', openCreate);
 $('#refresh').addEventListener('click', refresh);
 
@@ -186,7 +212,7 @@ for (const node of document.querySelectorAll('[data-placeholder]')) node.placeho
 for (const [index, hue] of hues.entries()) {
   const input = element('input', { type: 'radio', name: 'color', value: hue, defaultChecked: index === 0 });
   input.style.setProperty('--hue', iconHue(hue));
-  input.setAttribute('aria-label', `${hue}`);
+  input.setAttribute('aria-label', text.colors[hue]);
   $('#colors').append(input);
 }
 $('#create-picker').append(createIcon.node);
@@ -194,4 +220,12 @@ $('#change-picker').append(changeIcon.node);
 
 // The splash stays until the first list is drawn, and long enough not to flash.
 const minimum = new Promise((done) => setTimeout(done, 900));
-Promise.all([refresh(), minimum]).finally(() => $('#splash').classList.add('done'));
+Promise.all([refresh(), minimum]).finally(() => {
+  $('#splash').classList.add('done');
+  if (sessionStorage.getItem(draftKey) && !$('#new').disabled) openCreate();
+});
+
+// Apps also change outside this window (an update from a shortcut), so look again on return.
+window.addEventListener('focus', () => {
+  if ($('#busy').hidden && !document.querySelector('dialog[open]')) refresh();
+});

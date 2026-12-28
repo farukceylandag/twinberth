@@ -1,7 +1,11 @@
 **Early preview. Experimental and unofficial: not affiliated with or supported by Anthropic.**
 
-- One window to create, open, edit, repair and remove separate Claude Desktop apps.
-- Each app gets its own color or picture on the desktop, in the Start menu and in the tray.
+**Fixes a fault in 0.1.0:** two extra apps could not run side by side. Opening the second one brought up
+the first. If you use 0.1.0, update, then press **Repair** once on each app (quit it first).
+
+- New: rename an app; the tray shows the Claude mark in the color of each app; connect a Claude Code
+  account from the window, with a warning when the same account is used elsewhere.
+- Fixed: an app that cannot be started says why.
 - Twinberth does not update itself yet: download a newer version from the releases page.
 - Download `Twinberth_*_x64-setup.exe`. It installs for your user only; no administrator rights.
 - The installer is **not signed**, so Windows will warn about an unknown publisher

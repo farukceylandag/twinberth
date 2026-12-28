@@ -33,6 +33,8 @@ is the single source for any assistant working in the repository. `docs/design.m
 - Product names are written "Claude Desktop" and "Claude Code". Interface labels use Title Case and live in
   `app/ui/strings.js`.
 - Commits: `type: subject` (`feat`, `fix`, `docs`, `test`, `chore`).
+- Branches are `feature/<name>` or `bugfix/<name>`. A change reaches `main` through a pull request that says
+  plainly what changed and how it was checked.
 
 ## Check your work
 

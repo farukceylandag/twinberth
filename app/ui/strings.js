@@ -22,7 +22,7 @@ export const text = {
   size: 'Disk Space',
   megabytes: (mb) => (mb < 1000 ? `about ${mb} MB` : `about ${(mb / 1024).toFixed(1)} GB`),
   releases: "What's New",
-  refreshed: 'Up to date.',
+  refreshed: 'Refreshed.',
   allReleases: 'All Releases',
   close: 'Close',
   changes: [
@@ -78,7 +78,7 @@ export const text = {
     open: 'Opening…',
   },
   done: {
-    create: 'Created. Open it and sign in. If the sign-in link opens your main app, cancel and report it.',
+    create: 'Created. Open it and sign in with your other account.',
     update: 'Up to date.',
     repair: 'Repaired.',
     edit: 'Saved.',

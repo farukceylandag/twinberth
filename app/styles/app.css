@@ -281,6 +281,7 @@ fieldset {
   outline-offset: 2px;
 }
 dialog {
+  outline: none; /* it takes focus itself and the ring shows as fragments at the corners */
   margin: auto;
   width: min(34rem, 94vw);
   max-height: 94vh;

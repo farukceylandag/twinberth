@@ -29,8 +29,8 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
-    "publisher": "farukceylandag",
-    "copyright": "Copyright (c) 2026 farukceylandag",
+    "publisher": "Ömer Faruk Ceylandağ",
+    "copyright": "Copyright (c) 2026 Ömer Faruk Ceylandağ",
     "category": "DeveloperTool",
     "shortDescription": "A separate Claude Desktop app for each of your accounts. Unofficial.",
     "homepage": "https://github.com/farukceylandag/twinberth",

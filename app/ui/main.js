@@ -205,6 +205,7 @@ async function refresh() {
 
   $('#checks').replaceChildren(...(check ? failedChecks(check).map(notice) : []));
   draw();
+  return checked.ok && list.ok;
 }
 
 createForm.addEventListener('submit', async (event) => {
@@ -247,8 +248,7 @@ createForm.addEventListener('reset', () => (commandTouched = false));
 createForm.querySelector('[value="cancel"]').addEventListener('click', () => (forgetDraft(), createDialog.close()));
 $('#new').addEventListener('click', openCreate);
 $('#refresh').addEventListener('click', async () => {
-  await refresh();
-  toast(text.refreshed);
+  if (await refresh()) toast(text.refreshed);
 });
 $('#news-list').append(...text.changes.map((line) => element('li', { textContent: line })));
 $('#releases').addEventListener('click', () => $('#news').showModal());

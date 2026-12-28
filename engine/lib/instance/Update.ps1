@@ -179,7 +179,7 @@ function Set-InstanceLook($State, [string]$Color, [bool]$NewPicture, [byte[]]$Pn
     }
     finally {
         $current = Get-State $id
-        Set-StateValue $current 'lookPending' $false
+        Set-StateValue $current 'lookPending' (-not $result.ok -and $interrupted)
         if (-not $result.ok) { Set-StateValue $current 'color' $oldColor }
         Save-State $current
         if (-not $result.ok) { if ($before) { Save-CustomIcon $id $before } else { Remove-CustomIcon $id } }

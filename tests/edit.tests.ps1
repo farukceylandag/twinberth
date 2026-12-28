@@ -110,3 +110,14 @@ Test-That 'a colour change that was cut off is applied on the next try' {
     Assert-Equal $false ([bool](Get-State 'Work').lookPending)
     Clear-Env
 }
+
+Test-That 'a refused retry still remembers the cut-off change' {
+    . $script:Fakes
+    $null = New-Work
+    $state = Get-State 'Work'
+    Set-StateValue $state 'color' '120'; Set-StateValue $state 'lookPending' $true; Save-State $state
+    $script:running = $true
+    Assert-Equal 'running' (Edit-Instance 'Work' @{ color = '120'; command = 'twinberth-test-work' }).code
+    Assert-Equal $true ([bool](Get-State 'Work').lookPending)
+    Clear-Env
+}

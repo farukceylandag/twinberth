@@ -1,14 +1,18 @@
-﻿# Twinberth
+<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
+
+# Twinberth
 
 Run more than one Claude Desktop app on Windows, side by side, each signed in to its own account.
 
-> **Experimental.** There is no graphical interface yet, and creating an instance has only been tested
-> against fakes. Do not use it on data you cannot afford to lose.
+> **Experimental.** Creating and repairing apps has been tried on one PC only, and signing in to a newly
+> created app is not yet proven. Do not use it on data you cannot afford to lose.
 
 Twinberth is an independent project. It is **not affiliated with, endorsed by or supported by Anthropic**.
 "Claude" is a trademark of Anthropic.
 
-## What it does
+#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
+
+# What it does
 
 The Claude Desktop app allows one copy of itself and one signed-in account. Twinberth builds a second (third,
 fourth) registered Windows app from the copy **already installed on your PC**, so each has its own name,
@@ -27,7 +31,9 @@ Sign-in is never shared, and Twinberth never reads, copies or moves sign-in toke
 One exception you choose yourself: `-Mcp` copies the named MCP server entries from `~/.claude.json` as they
 are, **including any keys or tokens written inside them**. Without `-Mcp` nothing is copied.
 
-## Requirements
+#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
+
+# Requirements
 
 - Windows 11, x64
 - The Claude Desktop app, installed
@@ -35,7 +41,9 @@ are, **including any keys or tokens written inside them**. Without `-Mcp` nothin
 - About 1 GB of disk space per instance, and at least 2 GB free to create or update one
 - Claude Code, only if you want a terminal command per instance
 
-## Usage
+#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
+
+# Usage
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File engine\twinberth.ps1 check
@@ -59,7 +67,9 @@ Every call prints one JSON object: `{ ok, code, message, data }`.
 | `mcp-list` | names of your MCP servers, to pass to `create -Mcp` |
 | `settings-diff`, `settings-apply` | compare and re-sync shared settings |
 
-## Risks
+#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
+
+# Risks
 
 - It edits a copy of the app's package manifest. An app update can break this at any time.
 - Check Anthropic's terms for your account before using it. Using several accounts to get around usage
@@ -67,12 +77,16 @@ Every call prints one JSON object: `{ ok, code, message, data }`.
 - Developer Mode lets unsigned packages be registered on your PC.
 - All instances write to the same application log folder.
 
-## Uninstall
+#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
+
+# Uninstall
 
 Remove every instance with `remove`, then delete `%USERPROFILE%\.twinberth`. Claude Code folders
 (`%USERPROFILE%\.claude-<name>`) are kept unless you pass `-DeleteConfig`.
 
-## Development
+#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
+
+# Development
 
 No dependencies and no build step. Tests use temporary folders and fake every Windows packaging call.
 
@@ -84,6 +98,8 @@ pwsh -NoProfile -File tests\run.ps1
 See [docs/design.md](docs/design.md) for how it works and [docs/proofs.md](docs/proofs.md) for what has
 been verified on a real PC.
 
-## License
+#<p align="center"><img src="app/ui/logo.svg" alt="Twinberth logo" width="96"></p>
+
+# License
 
 [MIT](LICENSE)

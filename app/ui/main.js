@@ -127,6 +127,8 @@ function draw() {
     node.replaceChildren(named(text[node.dataset.brandText], check?.[node.dataset.brand]));
   }
   $('#new').disabled = !allowed;
+  // Our mark carries the Claude icon of this PC; the files we ship do not contain it.
+  if (check?.icon) for (const node of document.querySelectorAll('img[data-claude]')) node.src = check.icon;
 }
 
 async function refresh() {

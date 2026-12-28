@@ -4,6 +4,7 @@
 
 ### Features
 
+- Twinberth tells you about a newer version and installs it in one click.
 - Open the regular Claude Desktop from its page.
 - Rename an app from the Edit screen.
 - The tray shows the Claude mark in the color you chose for the app.

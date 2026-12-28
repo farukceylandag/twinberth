@@ -6,7 +6,7 @@ the first. If you use 0.1.0, update, then press **Repair** once on each app (qui
 - New: rename an app; the tray shows the Claude mark in the color of each app; connect a Claude Code
   account from the window, with a warning when the same account is used elsewhere.
 - Fixed: an app that cannot be started says why.
-- Twinberth does not update itself yet: download a newer version from the releases page.
+- From this version on Twinberth tells you about a newer one and installs it when you press **Update Now**.
 - Download `Twinberth_*_x64-setup.exe`. It installs for your user only; no administrator rights.
 - The installer is **not signed**, so Windows will warn about an unknown publisher
   ("More info" > "Run anyway"). Check the file against `SHA256SUMS.txt` first if in doubt.

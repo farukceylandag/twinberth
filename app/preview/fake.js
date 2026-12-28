@@ -84,7 +84,10 @@ const actions = {
 
 window.__TAURI__ = {
   core: {
-    invoke: async (_, { request }) => {
+    invoke: async (command, { request } = {}) => {
+      // `?update` shows the banner for a newer release.
+      if (command !== 'engine')
+        return command === 'update_check' && location.search.includes('update') ? { version: '9.9.9', notes: '' } : null;
       if (!['check', 'list', 'releases'].includes(request.action)) await new Promise((done) => setTimeout(done, 1500));
       const answer = actions[request.action]?.(request);
       sessionStorage.setItem('fake-apps', JSON.stringify(apps));

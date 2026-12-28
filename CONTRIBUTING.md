@@ -1,6 +1,7 @@
 # Contributing
 
-Issues and pull requests are welcome.
+Issues and pull requests are welcome. Changes reach `main` only through a pull request that passes the tests and
+that the maintainer approves.
 
 1. Read [AGENTS.md](AGENTS.md): layout and the rules that must never be broken. They apply to people too.
 2. Write the failing test first.

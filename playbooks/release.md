@@ -10,3 +10,4 @@ Publishing needs the maintainer's explicit yes.
 5. Tag `vX.Y.Z` and push the tag. The release workflow builds the installer and publishes it as a
    pre-release with `SHA256SUMS.txt`.
 6. Download the published installer and check its checksum.
+7. Point the download links in `README.md` at the new version.

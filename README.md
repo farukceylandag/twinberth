@@ -39,8 +39,11 @@ are, **including any keys or tokens written inside them**. Without `-Mcp` nothin
 
 ## Usage
 
-Install the app from the [releases page](https://github.com/farukceylandag/twinberth/releases). The installer
-is not signed, so Windows warns about an unknown publisher.
+**Download:** [Twinberth 0.1.0 installer for Windows x64](https://github.com/farukceylandag/twinberth/releases/download/v0.1.0/Twinberth_0.1.0_x64-setup.exe) ·
+[SHA256SUMS.txt](https://github.com/farukceylandag/twinberth/releases/download/v0.1.0/SHA256SUMS.txt) ·
+[all releases](https://github.com/farukceylandag/twinberth/releases)
+
+The installer is not signed, so Windows warns about an unknown publisher (**More info** > **Run anyway**).
 
 ### 1. Create an app
 

@@ -67,7 +67,7 @@ const connectButton = (account, onConnect) =>
 const sharedNote = (account) =>
   account?.alsoIn?.length ? [element('p', { className: 'alert alert-subtle-warning', textContent: text.alsoIn(account.alsoIn) })] : [];
 
-export function mainPage(check, account, onConnect) {
+export function mainPage(check, account, onConnect, onOpen) {
   const found = Boolean(check.sourceVersion);
   return [
     hero(tile(check.icon, text.mainApp, 0, 'tile large'), text.mainApp, status(found, text.mainBadge)),
@@ -76,7 +76,12 @@ export function mainPage(check, account, onConnect) {
       ...(check.claudeCli ? [accountRow(account, check)] : []),
     ]),
     ...sharedNote(account),
-    ...(check.claudeCli ? [element('div', { className: 'flex justify-center' }, connectButton(account, onConnect))] : []),
+    element(
+      'div',
+      { className: 'flex justify-center gap-2' },
+      ...(found ? [button(text.open, 'play', onOpen, 'btn-primary')] : []),
+      ...(check.claudeCli ? [connectButton(account, onConnect)] : []),
+    ),
     element('p', { className: 'note', textContent: text.mainNote }),
   ];
 }

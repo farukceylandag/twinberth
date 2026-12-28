@@ -220,7 +220,13 @@ function draw() {
   const allowed = Boolean(check) && canCreate(check);
   let page;
   if (instance) page = instancePage(instance, sourceName, pageActions, check, accounts.get(instance.id));
-  else if (selected === mainId && check) page = mainPage(check, accounts.get(mainId), () => run({ action: 'connect', id: mainId }));
+  else if (selected === mainId && check)
+    page = mainPage(
+      check,
+      accounts.get(mainId),
+      () => run({ action: 'connect', id: mainId }),
+      () => run({ action: 'open', id: mainId }),
+    );
   else page = welcomePage(allowed, openCreate);
   $('#page').replaceChildren(...page);
   // Labels of the fixed markup that name a product get its picture too.

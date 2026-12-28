@@ -93,7 +93,7 @@ ended, is also kept in `%USERPROFILE%\.twinberth\engine.log`; include it when yo
 | `check` | reports whether this PC can run an instance |
 | `create` | builds and registers a new instance |
 | `list` | shows instances, their health and whether an update is waiting |
-| `open` | starts an instance, offering an update first when the main app is newer |
+| `open` | starts an instance, offering an update first when the main app is newer; `-Id main` starts your regular app |
 | `edit` | sets `-Name`, `-Color` and `-Command` (no `-Command` removes it); `-IconDataFile` sets a picture (a base64 text file), `-OriginalIcon` the original one |
 | `update` | rebuilds an instance after the main app has updated |
 | `account` | reports the Claude Code account of `-Id` (`main` for your regular app) and where else it is used |

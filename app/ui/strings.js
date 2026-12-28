@@ -39,6 +39,7 @@ export const text = {
   changes: [
     ['fix', 'Two extra apps now run side by side. Opening one no longer brings up the other.'],
     ['fix', 'An app that cannot be started now says why.'],
+    ['feature', 'Open the regular Claude Desktop from its page.'],
     ['feature', 'Rename an app from the Edit screen.'],
     ['feature', 'The tray shows the Claude mark in the color of each app.'],
     ['feature', 'Connect a Claude Code account from the window, with a warning when it is in use elsewhere.'],

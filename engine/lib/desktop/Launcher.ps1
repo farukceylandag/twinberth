@@ -24,6 +24,11 @@ function Start-Instance([string]$Id) {
     catch { Show-Message "The app could not be started: $($_.Exception.Message) Try Repair in Twinberth, then restart Windows." $state.displayName }
 }
 
+# 'main' is the regular Claude Desktop: it is started as it is, with nothing prepared.
+function Open-App([string]$Id) {
+    if ($Id -ceq 'main') { Start-MainApp } else { $null = Start-Instance $Id }
+}
+
 function Get-LauncherPath([string]$Id) { Join-Path (Split-Path (Get-StatePath $Id)) 'launch.ps1' }
 
 function ConvertTo-QuotedLiteral([string]$Text) { "'" + [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($Text) + "'" }

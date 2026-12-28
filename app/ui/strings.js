@@ -21,8 +21,16 @@ export const text = {
   colorLocked: 'Your own picture keeps its colors.',
   size: 'Disk Space',
   megabytes: (mb) => (mb < 1000 ? `about ${mb} MB` : `about ${(mb / 1024).toFixed(1)} GB`),
-  releases: 'What\'s New',
+  releases: "What's New",
   refreshed: 'Up to date.',
+  allReleases: 'All Releases',
+  close: 'Close',
+  changes: [
+    'Edit an app: icon, color and terminal command.',
+    'The desktop, Start menu and tray icons follow the color you choose.',
+    'Each app shows how much disk space it takes.',
+    'What happened is written to engine.log, for problem reports.',
+  ],
   save: 'Save',
   refresh: 'Refresh',
   newInstance: 'New App',
@@ -40,12 +48,14 @@ export const text = {
   shareOwn: 'Separate',
   shareMain: 'Shared with Claude Desktop',
   shareWith: (name) => `Shared with ${name}`,
-  sharingHint: 'Shared chats are one copy: deleting a chat removes it everywhere. Never open the same chat in two apps at once. Sign-in is never shared.',
+  sharingHint:
+    'Shared chats are one copy: deleting a chat removes it everywhere. Never open the same chat in two apps at once. Sign-in is never shared.',
   disclaimer: 'Not affiliated with Anthropic',
   appVersion: 'Twinberth 0.1.0',
   emptyBody: 'Create one and sign in with your other account.',
   removeTitle: (name) => `Remove ${name}?`,
-  removeWarning: 'This unregisters the app and deletes its app data, shortcuts and terminal command. You will have to sign in again if you recreate it.',
+  removeWarning:
+    'This unregisters the app and deletes its app data, shortcuts and terminal command. You will have to sign in again if you recreate it.',
   deleteConfig: 'Also delete its Claude Code folder (chats and settings of its own)',
   command: 'Command',
   history: 'Claude Code Chats',
@@ -90,6 +100,7 @@ export const text = {
     running: 'Quit that app first.',
     busy: 'Another operation is still running.',
     in_use: 'Other folders share from this one. Keep the folder, or remove those first.',
-    unknown_manifest: 'This Claude Desktop version is not supported yet. Your apps keep running as they are. See What\'s New for a newer Twinberth.',
+    unknown_manifest:
+      "This Claude Desktop version is not supported yet. Your apps keep running as they are. See What's New for a newer Twinberth.",
   },
 };

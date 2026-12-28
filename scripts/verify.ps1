@@ -1,4 +1,4 @@
-﻿# Runs every check CI runs. Stops at the first failure and returns its exit code.
+# Runs every check CI runs. Stops at the first failure and returns its exit code.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
 
@@ -16,4 +16,5 @@ Invoke-Check 'Install interface tools' { npm ci }
 Invoke-Check 'Interface tests' { npm test }
 Invoke-Check 'Styles build' { npm run css }
 Invoke-Check 'Desktop shell tests' { cargo test --locked --manifest-path src-tauri\Cargo.toml }
+Invoke-Check 'Lint' { pwsh -NoProfile -File (Join-Path $PSScriptRoot 'lint.ps1') }
 Write-Host 'All checks passed.'

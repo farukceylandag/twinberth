@@ -28,7 +28,10 @@ test('sharing offers own, main and finished instances only', () => {
     ],
     text,
   );
-  assert.deepEqual(choices.map(([value]) => value), ['', 'main', 'A']);
+  assert.deepEqual(
+    choices.map(([value]) => value),
+    ['', 'main', 'A'],
+  );
 });
 
 test('a ready instance with a newer main app shows as updatable', () => {

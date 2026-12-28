@@ -6,3 +6,8 @@ Issues and pull requests are welcome.
 2. Write the failing test first.
 3. Run `pwsh -File scripts\verify.ps1` before opening a pull request.
 4. Say what you tried on a real PC and what you did not.
+
+## Lint
+
+`pwsh -File scripts\lint.ps1` checks PowerShell (PSScriptAnalyzer), JavaScript, CSS and HTML (ESLint, Prettier) and
+Rust (rustfmt, clippy). Add `-Fix` to rewrite what can be rewritten. `scripts\verify.ps1` runs it too.

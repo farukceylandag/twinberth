@@ -1,132 +1,178 @@
 <!doctype html>
 <html lang="en" class="dark">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Twinberth</title>
-  <link rel="icon" type="image/svg+xml" href="logo.svg">
-  <link rel="stylesheet" href="styles.css">
-  <script type="module" src="main.js"></script>
-</head>
-<body>
-  <div id="splash" aria-hidden="true">
-    <div class="mark"><span class="berth back"></span><span class="berth front"></span></div>
-    <p class="word">Twinberth</p>
-  </div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twinberth</title>
+    <link rel="icon" type="image/svg+xml" href="logo.svg" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <div id="splash" aria-hidden="true">
+      <div class="mark"><span class="berth back"></span><span class="berth front"></span></div>
+      <p class="word">Twinberth</p>
+    </div>
 
-  <aside class="side">
-    <div class="brand"><img src="logo.svg" alt="" width="28" height="28"><h1>Twinberth</h1></div>
-    <button id="new" type="button" class="nav-item new" data-icon="plus" disabled><span data-text="newInstance"></span></button>
-    <p class="side-label" data-brand="icon" data-brand-text="appsLabel"></p>
-    <nav id="nav" aria-live="polite"></nav>
-    <button id="refresh" type="button" class="nav-item mt-auto" data-icon="refresh"><span data-text="refresh"></span></button>
-    <button id="releases" type="button" class="nav-item" data-icon="update"><span data-text="releases"></span></button>
-    <footer class="foot">
-      <p data-text="appVersion"></p>
-      <p data-text="disclaimer"></p>
-    </footer>
-  </aside>
+    <aside class="side">
+      <div class="brand">
+        <img src="logo.svg" alt="" width="28" height="28" />
+        <h1>Twinberth</h1>
+      </div>
+      <button id="new" type="button" class="nav-item new" data-icon="plus" disabled><span data-text="newInstance"></span></button>
+      <p class="side-label" data-brand="icon" data-brand-text="appsLabel"></p>
+      <nav id="nav" aria-live="polite"></nav>
+      <button id="refresh" type="button" class="nav-item mt-auto" data-icon="refresh"><span data-text="refresh"></span></button>
+      <button id="releases" type="button" class="nav-item" data-icon="update"><span data-text="releases"></span></button>
+      <footer class="foot">
+        <p data-text="appVersion"></p>
+        <p data-brand="icon" data-brand-text="disclaimer"></p>
+      </footer>
+    </aside>
 
-  <main>
-    <section id="checks" class="column empty:hidden" aria-live="polite"></section>
-    <section id="page" class="column" aria-live="polite"></section>
-  </main>
+    <main>
+      <section id="checks" class="column empty:hidden" aria-live="polite"></section>
+      <section id="page" class="column" aria-live="polite"></section>
+    </main>
 
-  <dialog id="create" aria-labelledby="create-title">
-    <form method="dialog" novalidate class="card">
-      <div class="card-body flex flex-col gap-3">
-        <h2 id="create-title" class="card-title" data-text="newInstance"></h2>
+    <dialog id="create" aria-labelledby="create-title">
+      <form method="dialog" novalidate class="card">
+        <div class="card-body flex flex-col gap-3">
+          <h2 id="create-title" class="card-title" data-text="newInstance"></h2>
 
-        <div class="preview" aria-hidden="true">
-          <span id="preview-tile" class="tile letter"></span>
-          <div class="min-w-0">
-            <strong id="preview-name" class="block text-highlight break-words"></strong>
-            <span class="text-xs text-muted" data-text="previewHint"></span>
+          <div class="preview" aria-hidden="true">
+            <span id="preview-tile" class="tile letter"></span>
+            <div class="min-w-0">
+              <strong id="preview-name" class="block text-highlight break-words"></strong>
+              <span class="text-xs text-muted" data-text="previewHint"></span>
+            </div>
+          </div>
+
+          <label class="form-field"
+            ><span class="form-label" data-text="nameLabel"></span>
+            <input class="form-control" name="name" maxlength="64" autocomplete="off" required data-placeholder="namePlaceholder" />
+          </label>
+
+          <fieldset>
+            <legend class="form-label" data-text="iconLabel"></legend>
+            <div id="create-picker"></div>
+          </fieldset>
+
+          <fieldset class="swatches">
+            <legend class="form-label mb-2" data-text="colorLabel"></legend>
+            <div id="colors" class="flex flex-wrap gap-3"></div>
+          </fieldset>
+
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="form-field"
+              ><span class="form-label" data-brand="chatIcon" data-brand-text="historyLabel"></span>
+              <select class="form-select" name="shareHistoryWith"></select>
+            </label>
+            <label class="form-field"
+              ><span class="form-label" data-brand="codeIcon" data-brand-text="rulesLabel"></span>
+              <select class="form-select" name="shareRulesWith"></select>
+            </label>
+          </div>
+          <p class="form-text" data-text="sharingHint"></p>
+
+          <label class="form-field"
+            ><span class="form-label" data-brand="codeIcon" data-brand-text="commandLabel"></span>
+            <input
+              class="form-control font-mono"
+              name="command"
+              maxlength="41"
+              autocomplete="off"
+              spellcheck="false"
+              data-placeholder="commandPlaceholder"
+            />
+          </label>
+
+          <p class="text-danger text-sm empty:hidden" id="create-error" role="alert"></p>
+          <div class="flex justify-end gap-2">
+            <button type="button" class="btn btn-subtle-neutral" value="cancel" data-text="cancel"></button>
+            <button type="submit" class="btn btn-primary" data-text="create"></button>
           </div>
         </div>
+      </form>
+    </dialog>
 
-        <label class="form-field"><span class="form-label" data-text="nameLabel"></span>
-          <input class="form-control" name="name" maxlength="64" autocomplete="off" required data-placeholder="namePlaceholder">
-        </label>
+    <dialog id="remove" aria-labelledby="remove-title">
+      <form method="dialog" class="card">
+        <div class="card-body flex flex-col gap-3">
+          <h2 id="remove-title" class="card-title"></h2>
+          <p class="card-text" data-text="removeWarning"></p>
+          <label class="form-check gap-2"
+            ><input class="form-check-input form-check-danger" type="checkbox" name="deleteConfig" /><span
+              class="form-check-label"
+              data-text="deleteConfig"
+            ></span
+          ></label>
+          <div class="flex justify-end gap-2">
+            <button value="cancel" class="btn btn-subtle-neutral" data-text="cancel"></button>
+            <button value="confirm" class="btn btn-danger" data-text="remove"></button>
+          </div>
+        </div>
+      </form>
+    </dialog>
 
-        <fieldset>
-          <legend class="form-label" data-text="iconLabel"></legend>
-          <div id="create-picker"></div>
-        </fieldset>
-
-        <fieldset class="swatches">
-          <legend class="form-label mb-2" data-text="colorLabel"></legend>
-          <div id="colors" class="flex flex-wrap gap-3"></div>
-        </fieldset>
-
-        <div class="grid gap-3 sm:grid-cols-2">
-          <label class="form-field"><span class="form-label" data-brand="chatIcon" data-brand-text="historyLabel"></span>
-            <select class="form-select" name="shareHistoryWith"></select>
+    <dialog id="edit" aria-labelledby="edit-title">
+      <form method="dialog" novalidate class="card">
+        <div class="card-body flex flex-col gap-3">
+          <h2 id="edit-title" class="card-title"></h2>
+          <fieldset>
+            <legend class="form-label" data-text="iconLabel"></legend>
+            <div id="change-picker"></div>
+          </fieldset>
+          <fieldset class="swatches" id="edit-colors">
+            <legend class="form-label mb-2" data-text="colorLabel"></legend>
+            <div class="flex flex-wrap gap-3"></div>
+            <p class="form-text" id="color-note" data-text="colorLocked" hidden></p>
+          </fieldset>
+          <label class="form-field"
+            ><span class="form-label" data-brand="codeIcon" data-brand-text="commandLabel"></span>
+            <input
+              class="form-control font-mono"
+              name="command"
+              maxlength="41"
+              autocomplete="off"
+              spellcheck="false"
+              data-placeholder="commandPlaceholder"
+            />
           </label>
-          <label class="form-field"><span class="form-label" data-brand="codeIcon" data-brand-text="rulesLabel"></span>
-            <select class="form-select" name="shareRulesWith"></select>
-          </label>
+          <p class="note" data-text="editHint"></p>
+          <p class="text-danger text-sm empty:hidden" id="edit-error" role="alert"></p>
+          <div class="flex justify-end gap-2">
+            <button type="button" value="cancel" class="btn btn-subtle-neutral" data-text="cancel"></button>
+            <button type="submit" class="btn btn-primary" data-text="save"></button>
+          </div>
         </div>
-        <p class="form-text" data-text="sharingHint"></p>
+      </form>
+    </dialog>
 
-        <label class="form-field"><span class="form-label" data-brand="codeIcon" data-brand-text="commandLabel"></span>
-          <input class="form-control font-mono" name="command" maxlength="41" autocomplete="off" spellcheck="false" data-placeholder="commandPlaceholder">
-        </label>
-
-        <p class="text-danger text-sm empty:hidden" id="create-error" role="alert"></p>
-        <div class="flex justify-end gap-2">
-          <button type="button" class="btn btn-subtle-neutral" value="cancel" data-text="cancel"></button>
-          <button type="submit" class="btn btn-primary" data-text="create"></button>
+    <dialog id="news" aria-labelledby="news-title">
+      <form method="dialog" class="card">
+        <div class="card-body flex flex-col gap-3">
+          <div class="brand">
+            <img src="logo.svg" alt="" width="40" height="40" />
+            <div>
+              <h2 id="news-title" class="card-title" data-text="releases"></h2>
+              <p class="note" data-text="appVersion"></p>
+            </div>
+          </div>
+          <ul id="news-list" class="news"></ul>
+          <div class="flex justify-end gap-2">
+            <button type="button" id="all-releases" class="btn btn-subtle-neutral" data-text="allReleases"></button>
+            <button value="close" class="btn btn-primary" data-text="close"></button>
+          </div>
         </div>
-      </div>
-    </form>
-  </dialog>
+      </form>
+    </dialog>
 
-  <dialog id="remove" aria-labelledby="remove-title">
-    <form method="dialog" class="card">
-      <div class="card-body flex flex-col gap-3">
-        <h2 id="remove-title" class="card-title"></h2>
-        <p class="card-text" data-text="removeWarning"></p>
-        <label class="form-check gap-2"><input class="form-check-input form-check-danger" type="checkbox" name="deleteConfig"><span class="form-check-label" data-text="deleteConfig"></span></label>
-        <div class="flex justify-end gap-2">
-          <button value="cancel" class="btn btn-subtle-neutral" data-text="cancel"></button>
-          <button value="confirm" class="btn btn-danger" data-text="remove"></button>
-        </div>
-      </div>
-    </form>
-  </dialog>
+    <div id="busy" role="status" hidden>
+      <div class="mark loop"><span class="berth back"></span><span class="berth front"></span></div>
+      <p id="busy-text"></p>
+    </div>
 
-  <dialog id="edit" aria-labelledby="edit-title">
-    <form method="dialog" novalidate class="card">
-      <div class="card-body flex flex-col gap-3">
-        <h2 id="edit-title" class="card-title"></h2>
-        <fieldset>
-          <legend class="form-label" data-text="iconLabel"></legend>
-          <div id="change-picker"></div>
-        </fieldset>
-        <fieldset class="swatches" id="edit-colors">
-          <legend class="form-label mb-2" data-text="colorLabel"></legend>
-          <div class="flex flex-wrap gap-3"></div>
-          <p class="form-text" id="color-note" data-text="colorLocked" hidden></p>
-        </fieldset>
-        <label class="form-field"><span class="form-label" data-brand="codeIcon" data-brand-text="commandLabel"></span>
-          <input class="form-control font-mono" name="command" maxlength="41" autocomplete="off" spellcheck="false" data-placeholder="commandPlaceholder">
-        </label>
-        <p class="note" data-text="editHint"></p>
-        <p class="text-danger text-sm empty:hidden" id="edit-error" role="alert"></p>
-        <div class="flex justify-end gap-2">
-          <button type="button" value="cancel" class="btn btn-subtle-neutral" data-text="cancel"></button>
-          <button type="submit" class="btn btn-primary" data-text="save"></button>
-        </div>
-      </div>
-    </form>
-  </dialog>
-
-  <div id="busy" role="status" hidden>
-    <div class="mark loop"><span class="berth back"></span><span class="berth front"></span></div>
-    <p id="busy-text"></p>
-  </div>
-
-  <div id="toasts" class="toast-container fixed end-5 bottom-5 z-30" aria-live="assertive"></div>
-</body>
+    <div id="toasts" class="toast-container fixed end-5 bottom-5 z-30" aria-live="assertive"></div>
+  </body>
 </html>

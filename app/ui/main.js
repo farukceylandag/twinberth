@@ -19,8 +19,16 @@ let check = null;
 let selected = localStorage.getItem('selected');
 const draftKey = 'create-draft';
 
-const createIcon = createPicker('create-icon', () => (updatePreview(), saveDraft()), (message) => toast(message, true));
-const changeIcon = createPicker('change-icon', () => lockColors(), (message) => toast(message, true));
+const createIcon = createPicker(
+  'create-icon',
+  () => (updatePreview(), saveDraft()),
+  (message) => toast(message, true),
+);
+const changeIcon = createPicker(
+  'change-icon',
+  () => lockColors(),
+  (message) => toast(message, true),
+);
 
 // One engine call. Always resolves to { ok, code, message, data }.
 async function engine(request) {
@@ -242,7 +250,9 @@ $('#refresh').addEventListener('click', async () => {
   await refresh();
   toast(text.refreshed);
 });
-$('#releases').addEventListener('click', async () => {
+$('#news-list').append(...text.changes.map((line) => element('li', { textContent: line })));
+$('#releases').addEventListener('click', () => $('#news').showModal());
+$('#all-releases').addEventListener('click', async () => {
   const result = await engine({ action: 'releases' });
   if (!result.ok) toast(explain(result), true);
 });

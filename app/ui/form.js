@@ -29,11 +29,7 @@ export function formError({ name, command }) {
 // What history and rules can be shared with: nothing, the main folder, or a finished instance.
 export function shareChoices(instances, text) {
   const others = instances.filter((i) => i.health !== 'unfinished' && i.health !== 'damaged');
-  return [
-    ['', text.shareOwn],
-    ['main', text.shareMain],
-    ...others.map((i) => [i.id, text.shareWith(i.displayName)]),
-  ];
+  return [['', text.shareOwn], ['main', text.shareMain], ...others.map((i) => [i.id, text.shareWith(i.displayName)])];
 }
 
 export function statusKey(instance) {

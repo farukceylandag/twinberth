@@ -9,8 +9,31 @@ const tile = (turn) =>
 
 const version = '20.3155.2.0';
 const sample = [
-  { id: 'Work', displayName: 'Claude Work', health: 'ok', needsUpdate: false, version, command: 'work', color: '200', sizeMb: 1100, icon: tile(200), shareHistoryWith: '', shareRulesWith: 'main' },
-  { id: 'Side', displayName: 'Side project', health: 'ok', needsUpdate: true, version: '20.3155.1.0', command: '', color: '140', icon: tile(140), shareHistoryWith: 'Work', shareRulesWith: 'Work' },
+  {
+    id: 'Work',
+    displayName: 'Claude Work',
+    health: 'ok',
+    needsUpdate: false,
+    version,
+    command: 'work',
+    color: '200',
+    sizeMb: 1100,
+    icon: tile(200),
+    shareHistoryWith: '',
+    shareRulesWith: 'main',
+  },
+  {
+    id: 'Side',
+    displayName: 'Side project',
+    health: 'ok',
+    needsUpdate: true,
+    version: '20.3155.1.0',
+    command: '',
+    color: '140',
+    icon: tile(140),
+    shareHistoryWith: 'Work',
+    shareRulesWith: 'Work',
+  },
 ];
 const check = { windows11x64: true, sourceVersion: version, ...pictures, developerMode: true, freeDiskGb: 120, claudeCli: true };
 const empty = location.search.includes('empty');
@@ -21,7 +44,18 @@ const change = (id, values) => (apps = apps.map((app) => (app.id === id ? { ...a
 
 const actions = {
   create: (r) =>
-    apps.push({ id: `App${Date.now()}`, displayName: r.name, health: 'ok', needsUpdate: false, version, command: r.command, color: String(r.color), icon: picture(r.iconData, r.color), shareHistoryWith: r.shareHistoryWith, shareRulesWith: r.shareRulesWith }),
+    apps.push({
+      id: `App${Date.now()}`,
+      displayName: r.name,
+      health: 'ok',
+      needsUpdate: false,
+      version,
+      command: r.command,
+      color: String(r.color),
+      icon: picture(r.iconData, r.color),
+      shareHistoryWith: r.shareHistoryWith,
+      shareRulesWith: r.shareRulesWith,
+    }),
   update: (r) => change(r.id, () => ({ needsUpdate: false, version })),
   repair: (r) => change(r.id, () => ({ health: 'ok', needsUpdate: false, version })),
   edit: (r) =>
@@ -31,12 +65,13 @@ const actions = {
       return { color: String(r.color), command: r.command, customIcon, icon: redrawn ? picture(r.iconData, r.color) : app.icon };
     }),
   remove: (r) => (apps = apps.filter((app) => app.id !== r.id)),
+  releases: () => window.open('https://github.com/farukceylandag/twinberth/releases', '_blank', 'noopener'),
 };
 
 window.__TAURI__ = {
   core: {
     invoke: async (_, { request }) => {
-      if (!['check', 'list'].includes(request.action)) await new Promise((done) => setTimeout(done, 1500));
+      if (!['check', 'list', 'releases'].includes(request.action)) await new Promise((done) => setTimeout(done, 1500));
       actions[request.action]?.(request);
       sessionStorage.setItem('fake-apps', JSON.stringify(apps));
       return { ok: true, code: 'ok', message: '', data: { check, list: apps }[request.action] ?? null };

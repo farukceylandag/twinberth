@@ -38,7 +38,11 @@ export function createPicker(group, onChange, onError) {
   let upload = null;
 
   const file = element('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', className: 'sr-only', tabIndex: -1 });
-  const uploadButton = element('button', { type: 'button', className: 'pick', title: text.iconUpload, ariaLabel: text.iconUpload }, icon('image'));
+  const uploadButton = element(
+    'button',
+    { type: 'button', className: 'pick', title: text.iconUpload, ariaLabel: text.iconUpload },
+    icon('image'),
+  );
   uploadButton.addEventListener('click', () => file.click());
 
   const radios = Object.entries({ original: text.iconOriginal, ...text.glyphs }).map(([value, label]) => {

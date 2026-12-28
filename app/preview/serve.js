@@ -11,8 +11,12 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 function installedPictures() {
   let dir = '';
   try {
-    dir = execFileSync('powershell', ['-NoProfile', '-Command', '(Get-AppxPackage -Name Claude).InstallLocation'], { encoding: 'utf8' }).trim();
-  } catch {}
+    dir = execFileSync('powershell', ['-NoProfile', '-Command', '(Get-AppxPackage -Name Claude).InstallLocation'], {
+      encoding: 'utf8',
+    }).trim();
+  } catch {
+    /* not there: the page does without it */
+  }
   const read = (path, type) => {
     const file = join(dir, path);
     return dir && existsSync(file) ? `data:image/${type};base64,${readFileSync(file).toString('base64')}` : '';

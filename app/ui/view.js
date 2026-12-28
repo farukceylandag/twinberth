@@ -29,10 +29,17 @@ export function navigation(check, instances, selected, select) {
       element('span', { className: 'truncate me-auto', textContent: name }),
       dot(ok, label),
     );
-  const main = check && item(mainId, text.mainApp, tile(check.icon, text.mainApp, 0, 'tile small'), Boolean(check.sourceVersion), text.mainBadge);
+  const main =
+    check && item(mainId, text.mainApp, tile(check.icon, text.mainApp, 0, 'tile small'), Boolean(check.sourceVersion), text.mainBadge);
   const rows = instances.map((instance) => {
     const key = statusKey(instance);
-    return item(instance.id, instance.displayName, tile(instance.icon, instance.displayName, instance.color, 'tile small'), key === 'ok', text.health[key]);
+    return item(
+      instance.id,
+      instance.displayName,
+      tile(instance.icon, instance.displayName, instance.color, 'tile small'),
+      key === 'ok',
+      text.health[key],
+    );
   });
   return [main, ...rows].filter(Boolean);
 }
@@ -45,7 +52,8 @@ function facts(rows) {
   );
 }
 
-const hero = (picture, name, ...below) => element('div', { className: 'hero' }, picture, element('h2', { className: 'display', textContent: name }), ...below);
+const hero = (picture, name, ...below) =>
+  element('div', { className: 'hero' }, picture, element('h2', { className: 'display', textContent: name }), ...below);
 
 export function mainPage(check) {
   const found = Boolean(check.sourceVersion);
@@ -73,16 +81,23 @@ export function instancePage(instance, sourceName, actions, check) {
   }
   if (health !== 'damaged') manage.push(button(text.remove, 'trash', () => actions.remove(instance), 'btn-sm btn-text-danger ms-auto'));
 
-  const rows = health === 'damaged' ? [] : [
-    [text.history, sourceName(instance.shareHistoryWith), check?.chatIcon],
-    [text.rules, sourceName(instance.shareRulesWith), check?.codeIcon],
-    ...(instance.command ? [[text.command, instance.command, check?.codeIcon]] : []),
-    [text.version, instance.version, check?.icon],
-    ...(instance.sizeMb ? [[text.size, text.megabytes(instance.sizeMb)]] : []),
-  ];
+  const rows =
+    health === 'damaged'
+      ? []
+      : [
+          [text.history, sourceName(instance.shareHistoryWith), check?.chatIcon],
+          [text.rules, sourceName(instance.shareRulesWith), check?.codeIcon],
+          ...(instance.command ? [[text.command, instance.command, check?.codeIcon]] : []),
+          [text.version, instance.version, check?.icon],
+          ...(instance.sizeMb ? [[text.size, text.megabytes(instance.sizeMb)]] : []),
+        ];
 
   return [
-    hero(tile(instance.icon, instance.displayName, instance.color, 'tile large'), instance.displayName, status(key === 'ok', text.health[key])),
+    hero(
+      tile(instance.icon, instance.displayName, instance.color, 'tile large'),
+      instance.displayName,
+      status(key === 'ok', text.health[key]),
+    ),
     element('div', { className: 'flex justify-center gap-2 empty:hidden' }, ...primary),
     facts(rows),
     element('div', { className: 'flex flex-wrap gap-2' }, ...manage),
@@ -104,5 +119,10 @@ export function welcomePage(allowed, onCreate) {
 
 export function notice(key) {
   const [title, fix] = text.checks[key];
-  return element('div', { className: 'alert alert-subtle-warning flex items-center gap-2' }, icon('alert'), element('span', {}, element('strong', { textContent: title }), `. ${fix}`));
+  return element(
+    'div',
+    { className: 'alert alert-subtle-warning flex items-center gap-2' },
+    icon('alert'),
+    element('span', {}, element('strong', { textContent: title }), `. ${fix}`),
+  );
 }

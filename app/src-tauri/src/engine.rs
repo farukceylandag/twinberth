@@ -31,10 +31,19 @@ pub enum Request {
         icon_data: Option<String>,
     },
     Releases,
-    Open { id: String },
-    Update { id: String },
-    Repair { id: String },
-    Remove { id: String, delete_config: bool },
+    Open {
+        id: String,
+    },
+    Update {
+        id: String,
+    },
+    Repair {
+        id: String,
+    },
+    Remove {
+        id: String,
+        delete_config: bool,
+    },
 }
 
 impl Request {
@@ -47,7 +56,9 @@ impl Request {
     fn icon_data(&self) -> &str {
         match self {
             Request::Create { icon_data, .. } => icon_data,
-            Request::Edit { icon_data: Some(data), .. } => data,
+            Request::Edit {
+                icon_data: Some(data), ..
+            } => data,
             _ => "",
         }
     }
@@ -63,7 +74,14 @@ impl Request {
         match self {
             Request::Check => action("check"),
             Request::List => action("list"),
-            Request::Create { name, command, share_history_with, share_rules_with, color, .. } => {
+            Request::Create {
+                name,
+                command,
+                share_history_with,
+                share_rules_with,
+                color,
+                ..
+            } => {
                 let mut args = action("create");
                 args.push(format!("-Name:{name}"));
                 args.push(format!("-Color:{color}"));
@@ -81,7 +99,12 @@ impl Request {
             Request::Open { id } => with_id("open", id),
             Request::Update { id } => with_id("update", id),
             Request::Repair { id } => with_id("repair", id),
-            Request::Edit { id, command, color, icon_data } => {
+            Request::Edit {
+                id,
+                command,
+                color,
+                icon_data,
+            } => {
                 let mut args = with_id("edit", id);
                 args.push(format!("-Color:{color}"));
                 if !command.is_empty() {
@@ -173,7 +196,13 @@ mod tests {
         );
         assert_eq!(
             args,
-            ["-Action", "create", "-Name:-DeleteConfig \"x\"", "-Color:200", "-ShareHistoryWith:main"]
+            [
+                "-Action",
+                "create",
+                "-Name:-DeleteConfig \"x\"",
+                "-Color:200",
+                "-ShareHistoryWith:main"
+            ]
         );
     }
 
@@ -185,7 +214,10 @@ mod tests {
 
     #[test]
     fn config_is_deleted_only_when_asked() {
-        assert_eq!(arguments(r#"{"action":"remove","id":"Work","deleteConfig":false}"#), ["-Action", "remove", "-Id:Work"]);
+        assert_eq!(
+            arguments(r#"{"action":"remove","id":"Work","deleteConfig":false}"#),
+            ["-Action", "remove", "-Id:Work"]
+        );
         assert_eq!(
             arguments(r#"{"action":"remove","id":"Work","deleteConfig":true}"#),
             ["-Action", "remove", "-Id:Work", "-DeleteConfig"]
@@ -215,7 +247,9 @@ mod tests {
 
     #[test]
     fn the_releases_page_is_not_an_engine_request() {
-        assert!(!serde_json::from_str::<Request>(r#"{"action":"releases"}"#).expect("a valid request").changes_something());
+        assert!(!serde_json::from_str::<Request>(r#"{"action":"releases"}"#)
+            .expect("a valid request")
+            .changes_something());
     }
 
     #[test]

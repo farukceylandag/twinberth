@@ -39,8 +39,23 @@ are, **including any keys or tokens written inside them**. Without `-Mcp` nothin
 
 ## Usage
 
-Install the app from the [releases page](https://github.com/farukceylandag/twinberth/releases) and press
-**New App**. The installer is not signed, so Windows warns about an unknown publisher.
+Install the app from the [releases page](https://github.com/farukceylandag/twinberth/releases). The installer
+is not signed, so Windows warns about an unknown publisher.
+
+### 1. Create an app
+
+Press **New App**, give it a name, pick an icon and a color, and choose what it shares. Building takes a few
+minutes. Then open it and sign in with your other account.
+
+<p align="center"><img src="docs/images/create.gif" alt="Creating a new app: the empty start page, the form, the build screen and the finished app" width="720"></p>
+
+### 2. Change it later
+
+**Edit** changes the icon, the color and the terminal command. The desktop, Start menu and tray icons follow.
+
+<p align="center"><img src="docs/images/edit.gif" alt="Changing the color of an app in the Edit window" width="720"></p>
+
+### 3. Or use a terminal
 
 The same work can be done from a terminal:
 
@@ -52,7 +67,9 @@ powershell -ExecutionPolicy Bypass -File engine\twinberth.ps1 update -Id Work
 powershell -ExecutionPolicy Bypass -File engine\twinberth.ps1 remove -Id Work
 ```
 
-Every call prints one JSON object: `{ ok, code, message, data }`. What changed something, and how it
+<p align="center"><img src="docs/images/terminal.gif" alt="Creating, listing, editing and removing an app from PowerShell" width="720"></p>
+
+The answers in the animation are shortened. Every call prints one JSON object: `{ ok, code, message, data }`. What changed something, and how it
 ended, is also kept in `%USERPROFILE%\.twinberth\engine.log`; include it when you report a problem.
 
 | Command | What it does |

@@ -2,7 +2,7 @@
 name = "twinberth"
 version = "0.1.0"
 edition = "2021"
-description = "Separate Claude Desktop apps on Windows, side by side (unofficial)"
+description = "A separate Claude Desktop app for each of your accounts. Unofficial."
 license = "MIT"
 authors = ["farukceylandag"]
 repository = "https://github.com/farukceylandag/twinberth"

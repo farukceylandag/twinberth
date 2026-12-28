@@ -22,7 +22,15 @@ pub enum Request {
         #[serde(default)]
         icon_data: String,
     },
-    Icon { id: String, icon_data: String },
+    /// No `iconData` keeps the picture, an empty one brings the original icon back.
+    Edit {
+        id: String,
+        command: String,
+        color: u16,
+        #[serde(default)]
+        icon_data: Option<String>,
+    },
+    Releases,
     Open { id: String },
     Update { id: String },
     Repair { id: String },
@@ -32,13 +40,14 @@ pub enum Request {
 impl Request {
     pub fn changes_something(&self) -> bool {
         // Open can rebuild the app first, when the person accepts the offered update.
-        !matches!(self, Request::Check | Request::List)
+        !matches!(self, Request::Check | Request::List | Request::Releases)
     }
 
     /// The picture travels in a file: it is far longer than a command line may be.
     fn icon_data(&self) -> &str {
         match self {
-            Request::Create { icon_data, .. } | Request::Icon { icon_data, .. } => icon_data,
+            Request::Create { icon_data, .. } => icon_data,
+            Request::Edit { icon_data: Some(data), .. } => data,
             _ => "",
         }
     }
@@ -72,7 +81,19 @@ impl Request {
             Request::Open { id } => with_id("open", id),
             Request::Update { id } => with_id("update", id),
             Request::Repair { id } => with_id("repair", id),
-            Request::Icon { id, .. } => with_id("icon", id),
+            Request::Edit { id, command, color, icon_data } => {
+                let mut args = with_id("edit", id);
+                args.push(format!("-Color:{color}"));
+                if !command.is_empty() {
+                    args.push(format!("-Command:{command}"));
+                }
+                if icon_data.as_deref() == Some("") {
+                    args.push("-OriginalIcon".to_string());
+                }
+                args
+            }
+            // Opened here, never handed to the engine.
+            Request::Releases => Vec::new(),
             Request::Remove { id, delete_config } => {
                 let mut args = with_id("remove", id);
                 if *delete_config {
@@ -90,8 +111,18 @@ fn plain_path(path: &Path) -> PathBuf {
     PathBuf::from(text.strip_prefix(r"\\?\").unwrap_or(&text))
 }
 
+/// The one address the app ever opens; the page cannot choose another.
+const RELEASES: &str = "https://github.com/farukceylandag/twinberth/releases";
+
 pub fn call(resources: &Path, request: &Request) -> Result<serde_json::Value, String> {
     let windows = std::env::var("SystemRoot").map_err(|_| "SystemRoot is not set".to_string())?;
+    if matches!(request, Request::Releases) {
+        Command::new(format!(r"{windows}\explorer.exe"))
+            .arg(RELEASES)
+            .spawn()
+            .map_err(|error| format!("The page could not be opened: {error}"))?;
+        return Ok(serde_json::json!({ "ok": true, "code": "ok", "message": "", "data": null }));
+    }
     let mut arguments = request.arguments();
     let picture = match request.icon_data() {
         "" => None,
@@ -163,10 +194,28 @@ mod tests {
 
     #[test]
     fn a_picture_never_goes_on_the_command_line() {
-        let request: Request = serde_json::from_str(r#"{"action":"icon","id":"Work","iconData":"aGk="}"#).expect("a valid request");
-        assert_eq!(request.arguments(), ["-Action", "icon", "-Id:Work"]);
+        let request: Request = serde_json::from_str(r#"{"action":"edit","id":"Work","command":"","color":0,"iconData":"aGk="}"#)
+            .expect("a valid request");
+        assert_eq!(request.arguments(), ["-Action", "edit", "-Id:Work", "-Color:0"]);
         assert_eq!(request.icon_data(), "aGk=");
         assert!(request.changes_something());
+    }
+
+    #[test]
+    fn an_edit_says_whether_the_picture_stays() {
+        assert_eq!(
+            arguments(r#"{"action":"edit","id":"Work","command":"work","color":200}"#),
+            ["-Action", "edit", "-Id:Work", "-Color:200", "-Command:work"]
+        );
+        assert_eq!(
+            arguments(r#"{"action":"edit","id":"Work","command":"","color":0,"iconData":""}"#),
+            ["-Action", "edit", "-Id:Work", "-Color:0", "-OriginalIcon"]
+        );
+    }
+
+    #[test]
+    fn the_releases_page_is_not_an_engine_request() {
+        assert!(!serde_json::from_str::<Request>(r#"{"action":"releases"}"#).expect("a valid request").changes_something());
     }
 
     #[test]

@@ -101,6 +101,7 @@ Test-That 'a failing update neither blocks the start nor leaves staging' {
     $script:sourceVersion = '1.1.0.0'
     function New-StagedCopy($State, $Source, $Staging) { [IO.Directory]::CreateDirectory($Staging) | Out-Null; throw 'disk full' }
     function Show-Question($Text, $Title) { $true }
+    $script:told = ''
     $script:started = $false
     function Start-InstanceAlias($Alias) { $script:started = $true }
     $saved = $env:CLAUDE_CONFIG_DIR

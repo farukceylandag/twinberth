@@ -15,11 +15,12 @@ function Get-InstanceList {
         @{
             id = $state.id; displayName = $state.displayName; version = $state.sourceVersion; health = $health; configDir = $state.configDir
             needsUpdate = [bool]($source -and [version]$source.version -gt [version]$state.sourceVersion)
+            sizeMb = [int]$state.sizeMb; customIcon = [bool](Test-Path -LiteralPath (Get-CustomIconPath $state.id))
             icon = Get-AppIcon $state.appDir; command = [string]$state.command; color = [string]$state.color; adopted = [bool]$state.adopted
             shareHistoryWith = [string]$state.shareHistoryWith; shareRulesWith = [string]$state.shareRulesWith
         }
     }
-    foreach ($id in @(Get-DamagedIds)) { @{ id = $id; displayName = $id; version = ''; health = 'damaged'; configDir = ''; needsUpdate = $false; icon = ''
+    foreach ($id in @(Get-DamagedIds)) { @{ id = $id; displayName = $id; version = ''; health = 'damaged'; configDir = ''; needsUpdate = $false; icon = ''; sizeMb = 0; customIcon = $false
         command = ''; color = ''; adopted = $false; shareHistoryWith = ''; shareRulesWith = '' } }
 }
 

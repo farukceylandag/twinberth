@@ -7,6 +7,12 @@ function Test-DeveloperMode {
 
 function Get-FreeDiskGb([string]$Path) { [math]::Round((New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($Path))).AvailableFreeSpace / 1GB, 1) }
 
+# Explorer keeps icons cached until it is told they changed.
+function Update-ShellIcons {
+    Add-Type -Namespace Twinberth -Name Shell -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, System.IntPtr a, System.IntPtr b);'
+    [Twinberth.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+}
+
 function Show-Message([string]$Text, [string]$Title) {
     Add-Type -AssemblyName System.Windows.Forms
     $null = [Windows.Forms.MessageBox]::Show($Text, $Title, 'OK', 'Warning')

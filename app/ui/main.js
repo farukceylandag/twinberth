@@ -1,6 +1,6 @@
 // State, engine calls and dialogs. Drawing lives in view.js and picker.js, rules in form.js.
 import { element } from './dom.js';
-import { canCreate, failedChecks, formError, hues, iconHue, shareChoices, suggestCommand } from './form.js';
+import { canCreate, commandPattern, failedChecks, formError, hues, iconHue, shareChoices, suggestCommand } from './form.js';
 import { icon } from './icons.js';
 import { createPicker, iconData } from './picker.js';
 import { text } from './strings.js';
@@ -10,7 +10,9 @@ const $ = (selector) => document.querySelector(selector);
 const createDialog = $('#create');
 const createForm = createDialog.querySelector('form');
 const removeDialog = $('#remove');
-const iconDialog = $('#icon');
+const editDialog = $('#edit');
+const editForm = editDialog.querySelector('form');
+let edited = null;
 let instances = [];
 let check = null;
 // The page and an unfinished form come back after a reload.
@@ -18,7 +20,7 @@ let selected = localStorage.getItem('selected');
 const draftKey = 'create-draft';
 
 const createIcon = createPicker('create-icon', () => (updatePreview(), saveDraft()), (message) => toast(message, true));
-const changeIcon = createPicker('change-icon', () => {}, (message) => toast(message, true));
+const changeIcon = createPicker('change-icon', () => lockColors(), (message) => toast(message, true));
 
 // One engine call. Always resolves to { ok, code, message, data }.
 async function engine(request) {
@@ -116,20 +118,49 @@ function askRemove(instance) {
   removeDialog.showModal();
 }
 
-function askIcon(instance) {
-  // Nothing is preselected, so saving without a choice changes nothing.
-  changeIcon.reset(null);
-  iconDialog.returnValue = '';
-  iconDialog.onclose = () => {
-    if (iconDialog.returnValue !== 'confirm') return;
-    const picture = changeIcon.picture(instance.color || 0);
-    if (picture === null) return;
-    run({ action: 'icon', id: instance.id, iconData: picture && iconData(picture) });
-  };
-  iconDialog.showModal();
+// A chosen picture has its own colours: the swatches only matter for the original and the drawn icons.
+function lockColors() {
+  const state = changeIcon.state().chosen;
+  const locked = state === 'upload' || (state === null && edited.customIcon);
+  for (const input of editDialog.querySelectorAll('input[type="radio"][name="color"]')) input.disabled = locked;
+  $('#color-note').hidden = !locked;
 }
 
-const pageActions = { run: (action, instance) => run({ action, id: instance.id }), remove: askRemove, icon: askIcon };
+function askEdit(instance) {
+  edited = instance;
+  editForm.reset();
+  // Nothing is preselected, so the picture stays unless another one is chosen.
+  changeIcon.reset(null);
+  $('#edit-title').textContent = text.editTitle(instance.displayName);
+  $('#edit-error').textContent = '';
+  editForm.elements.command.value = instance.command;
+  const color = editDialog.querySelector(`input[name="color"][value="${Number(instance.color)}"]`);
+  if (color) color.checked = true;
+  lockColors();
+  editDialog.showModal();
+}
+
+editForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const command = editForm.elements.command.value.trim();
+  const color = Number(editForm.querySelector('input[name="color"]:checked')?.value ?? edited.color);
+  if (command && !commandPattern.test(command)) {
+    $('#edit-error').textContent = text.errors.command_taken;
+    return;
+  }
+  const picture = changeIcon.picture(color);
+  const request = { action: 'edit', id: edited.id, color, command };
+  if (picture !== null) request.iconData = picture && iconData(picture);
+  editDialog.close();
+  const result = await run(request);
+  if (!result.ok) {
+    $('#edit-error').textContent = explain(result);
+    editDialog.showModal();
+  }
+});
+editDialog.querySelector('[value="cancel"]').addEventListener('click', () => editDialog.close());
+
+const pageActions = { run: (action, instance) => run({ action, id: instance.id }), remove: askRemove, edit: askEdit };
 
 function select(id) {
   selected = id;
@@ -153,8 +184,11 @@ function draw() {
   $('#new').disabled = !allowed;
 }
 
+let looks = 0;
 async function refresh() {
+  const look = ++looks;
   const [checked, list] = await Promise.all([engine({ action: 'check' }), engine({ action: 'list' })]);
+  if (look !== looks) return;
   if (!checked.ok) toast(explain(checked), true);
   if (!list.ok) toast(explain(list), true);
   check = checked.ok ? checked.data : null;
@@ -204,7 +238,14 @@ createForm.addEventListener('reset', () => (commandTouched = false));
 
 createForm.querySelector('[value="cancel"]').addEventListener('click', () => (forgetDraft(), createDialog.close()));
 $('#new').addEventListener('click', openCreate);
-$('#refresh').addEventListener('click', refresh);
+$('#refresh').addEventListener('click', async () => {
+  await refresh();
+  toast(text.refreshed);
+});
+$('#releases').addEventListener('click', async () => {
+  const result = await engine({ action: 'releases' });
+  if (!result.ok) toast(explain(result), true);
+});
 
 for (const node of document.querySelectorAll('[data-text]')) node.textContent = text[node.dataset.text];
 for (const node of document.querySelectorAll('[data-icon]')) node.prepend(icon(node.dataset.icon));
@@ -214,6 +255,12 @@ for (const [index, hue] of hues.entries()) {
   input.style.setProperty('--hue', iconHue(hue));
   input.setAttribute('aria-label', text.colors[hue]);
   $('#colors').append(input);
+}
+for (const hue of hues) {
+  const input = element('input', { type: 'radio', name: 'color', value: hue });
+  input.style.setProperty('--hue', iconHue(hue));
+  input.setAttribute('aria-label', text.colors[hue]);
+  $('#edit-colors div').append(input);
 }
 $('#create-picker').append(createIcon.node);
 $('#change-picker').append(changeIcon.node);

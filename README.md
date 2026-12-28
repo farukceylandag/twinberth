@@ -52,7 +52,8 @@ powershell -ExecutionPolicy Bypass -File engine\twinberth.ps1 update -Id Work
 powershell -ExecutionPolicy Bypass -File engine\twinberth.ps1 remove -Id Work
 ```
 
-Every call prints one JSON object: `{ ok, code, message, data }`.
+Every call prints one JSON object: `{ ok, code, message, data }`. What changed something, and how it
+ended, is also kept in `%USERPROFILE%\.twinberth\engine.log`; include it when you report a problem.
 
 | Command | What it does |
 |---|---|
@@ -60,7 +61,7 @@ Every call prints one JSON object: `{ ok, code, message, data }`.
 | `create` | builds and registers a new instance |
 | `list` | shows instances, their health and whether an update is waiting |
 | `open` | starts an instance, offering an update first when the main app is newer |
-| `icon` | sets the picture of an instance from `-IconDataFile` (a base64 text file); without it, the original |
+| `edit` | sets `-Color` and `-Command` (no `-Command` removes it); `-IconDataFile` sets a picture (a base64 text file), `-OriginalIcon` the original one |
 | `update` | rebuilds an instance after the main app has updated |
 | `repair` | rebuilds an instance and restores its shortcuts and command |
 | `remove` | unregisters an instance. **This deletes the app data of that instance.** |
@@ -78,7 +79,8 @@ Every call prints one JSON object: `{ ok, code, message, data }`.
 
 ## Uninstall
 
-Remove every instance with `remove`, then delete `%USERPROFILE%\.twinberth`. Claude Code folders
+Uninstalling the Twinberth app leaves your instances in place and working: they hold your data. To get rid
+of them, remove each one first (the **Remove** button, or `remove`), then delete `%USERPROFILE%\.twinberth`. Claude Code folders
 (`%USERPROFILE%\.claude-<name>`) are kept unless you pass `-DeleteConfig`.
 
 ## Development

@@ -17,9 +17,12 @@ export function suggestCommand(name) {
   return ascii === 'claude' ? 'claude2' : ascii;
 }
 
+// What a terminal command may look like; "claude" itself is Claude Code's.
+export const commandPattern = /^(?!claude$)[a-z0-9][a-z0-9-]{0,40}$/;
+
 export function formError({ name, command }) {
   if (!name.trim() || name.trim().length > 64) return 'bad_name';
-  if (command && (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(command) || command === 'claude')) return 'command_taken';
+  if (command && !commandPattern.test(command)) return 'command_taken';
   return '';
 }
 

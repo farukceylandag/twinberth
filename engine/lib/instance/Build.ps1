@@ -41,5 +41,7 @@ function New-StagedCopy($State, $Source, [string]$Staging) {
     $custom = Get-CustomIconPath $State.id
     if (Test-Path -LiteralPath $custom) { Set-IconImage (Join-Path $Staging 'assets') $custom }
     else { Set-IconColor (Join-Path $Staging 'assets') ([int]("0" + $State.color)) }
-    Save-TintIcon $State.id (Join-Path $Staging 'assets') $(if (Test-Path -LiteralPath $custom) { 0 } else { [int]("0" + $State.color) })
+    Set-TrayIcon $Staging $State
+    # Measured here once: listing must not walk a gigabyte each time.
+    Set-StateValue $State 'sizeMb' (Get-FolderMb $Staging)
 }

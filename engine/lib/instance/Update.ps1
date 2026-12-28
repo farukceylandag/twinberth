@@ -114,25 +114,64 @@ function Move-UserFiles($State) {
 }
 
 
-# Changes the picture of an existing instance; an empty $DataFile brings the original one back.
-function Set-InstanceIcon([string]$Id, [string]$DataFile) {
+# Changes how an instance looks and how it is called from a terminal.
+# $Changes: color and command are the wanted values; iconData is absent to keep the picture,
+# '' for the original icon, or a file holding the new one.
+function Edit-Instance([string]$Id, $Changes) {
     Invoke-Locked $Id {
+        $state = Get-State $Id
+        if (-not $state) { return New-Result 'not_found' "No instance called '$Id'." }
+        if ($state.status -eq 'creating') { return New-Result 'unfinished' "Creating '$Id' was interrupted. Remove it and create it again." }
+        $command = [string]$Changes.command
+        if ($command -and $command -cne [string]$state.command -and -not (Test-CommandNameFree $command)) {
+            return New-Result 'command_taken' "The command '$command' is not available."
+        }
         $png = $null
-        if ($DataFile) {
-            $png = Read-IconData $DataFile
+        if ($Changes.iconData) {
+            $png = Read-IconData $Changes.iconData
             if (-not $png) { return New-Result 'bad_icon' 'That file is not a usable picture.' }
         }
-        $file = Get-CustomIconPath $Id
-        $before = if (Test-Path -LiteralPath $file) { [IO.File]::ReadAllBytes($file) }
-        if ($png) { Save-CustomIcon $Id $png } else { Remove-CustomIcon $Id }
 
-        $result = $null
-        try { $result = Update-InstanceFiles $Id $true }
-        finally {
-            # A refused or failed rebuild leaves the old picture in force.
-            if (-not $result.ok) { if ($before) { Save-CustomIcon $Id $before } else { Remove-CustomIcon $Id } }
+        $result = Set-InstanceLook $state ([string]$Changes.color) ($null -ne $Changes.iconData) $png
+        if (-not $result.ok) { return $result }
+
+        $state = Get-State $Id
+        if ($command -cne [string]$state.command) {
+            Remove-TerminalCommand $state
+            Set-StateValue $state 'command' $command
+            Save-State $state
         }
-        if ($result.ok) { Add-EntryPoints (Get-State $Id) }
+        Add-EntryPoints $state
         $result
     }
+}
+
+# Saves colour and picture and rebuilds only when the icon really changes. A refused or failed rebuild
+# leaves the old ones in force.
+function Set-InstanceLook($State, [string]$Color, [bool]$NewPicture, [byte[]]$Png) {
+    $id = $State.id
+    $file = Get-CustomIconPath $id
+    $before = if (Test-Path -LiteralPath $file) { [IO.File]::ReadAllBytes($file) }
+    $oldColor = [string]$State.color
+    $pictureChanges = $NewPicture -and ($Png -or $before)
+    # A chosen picture has its own colours, so the colour alone then changes nothing on screen.
+    $keepsPicture = $Png -or ($before -and -not $NewPicture)
+    $colorShows = [int]"0$Color" -ne [int]"0$oldColor" -and -not $keepsPicture
+
+    Set-StateValue $State 'color' $Color
+    Save-State $State
+    if (-not ($pictureChanges -or $colorShows)) { return New-Result 'ok' }
+    if ($NewPicture) { if ($Png) { Save-CustomIcon $id $Png } else { Remove-CustomIcon $id } }
+
+    $result = $null
+    try { $result = Update-InstanceFiles $id $true }
+    finally {
+        if (-not $result.ok) {
+            if ($before) { Save-CustomIcon $id $before } else { Remove-CustomIcon $id }
+            $current = Get-State $id
+            Set-StateValue $current 'color' $oldColor
+            Save-State $current
+        }
+    }
+    $result
 }

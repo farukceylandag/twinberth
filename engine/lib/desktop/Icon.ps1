@@ -69,24 +69,55 @@ function Save-CustomIcon([string]$Id, [byte[]]$Png) {
 
 function Get-TintIconPath([string]$Id) { Join-Path (Split-Path (Get-StatePath $Id)) 'tint.ico' }
 
-# Shortcuts need an ICO of their own: the app's executable keeps the original colour.
-function Save-TintIcon([string]$Id, [string]$AssetsDir, [int]$Degrees) {
-    Remove-Item -LiteralPath (Get-TintIconPath $Id) -Force -ErrorAction SilentlyContinue
-    if (-not ($Degrees % 360)) { return }
-    $asset = Get-ChildItem -LiteralPath $AssetsDir -Filter *.png -ErrorAction SilentlyContinue |
-        Sort-Object { $_.Name -eq 'Square44x44Logo.targetsize-96.png' }, Length | Select-Object -Last 1
-    if (-not $asset) { return }
-    Add-Type -AssemblyName System.Drawing
-    $stream = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($asset.FullName))
-    $image = [Drawing.Image]::FromStream($stream)
-    Save-Ico (Get-TintIconPath $Id) (Get-ScaledPng $image 256 256)
-    $image.Dispose(); $stream.Dispose()
-}
+# The sizes Windows asks for: the tray and small lists use the little ones.
+$script:IcoSizes = 16, 20, 24, 32, 40, 48, 64, 256
 
 function Save-Ico([string]$Path, [byte[]]$Png) {
-    # ICO header for one 256x256 PNG entry: reserved, type, count, size 0 = 256, planes, bits, length, offset.
-    $header = [byte[]](0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 32, 0) + [BitConverter]::GetBytes([int]$Png.Length) + [BitConverter]::GetBytes([int]22)
-    [IO.File]::WriteAllBytes($Path, [byte[]]($header + $Png))
+    Add-Type -AssemblyName System.Drawing
+    $stream = New-Object IO.MemoryStream(, $Png)
+    $image = [Drawing.Image]::FromStream($stream)
+    $entries = @(foreach ($size in $script:IcoSizes) { , (Get-ScaledPng $image $size $size) })
+    $image.Dispose(); $stream.Dispose()
+
+    $ico = New-Object IO.MemoryStream
+    $writer = New-Object IO.BinaryWriter $ico
+    foreach ($value in 0, 1, $entries.Count) { $writer.Write([uint16]$value) }
+    $offset = 6 + 16 * $entries.Count
+    for ($i = 0; $i -lt $entries.Count; $i++) {
+        $side = [byte]($script:IcoSizes[$i] % 256)   # 0 stands for 256
+        $writer.Write($side); $writer.Write($side); $writer.Write([uint16]0)
+        $writer.Write([uint16]1); $writer.Write([uint16]32)
+        $writer.Write([int]$entries[$i].Length); $writer.Write([int]$offset)
+        $offset += $entries[$i].Length
+    }
+    foreach ($entry in $entries) { $writer.Write([byte[]]$entry) }
+    [IO.File]::WriteAllBytes($Path, $ico.ToArray())
+    $writer.Dispose()
+}
+
+# The app's own largest small logo, as it looks after recolouring.
+function Get-AppLogo([string]$AssetsDir) {
+    Get-ChildItem -LiteralPath $AssetsDir -Filter *.png -ErrorAction SilentlyContinue |
+        Sort-Object { $_.Name -eq 'Square44x44Logo.targetsize-96.png' }, Length | Select-Object -Last 1
+}
+
+# Shortcuts need an ICO of their own: the app's executable keeps the original colour.
+function Save-TintIcon($State) {
+    Remove-Item -LiteralPath (Get-TintIconPath $State.id) -Force -ErrorAction SilentlyContinue
+    if ((Test-Path -LiteralPath (Get-CustomIconPath $State.id)) -or -not ([int]("0" + $State.color) % 360)) { return }
+    $logo = Get-AppLogo (Join-Path $State.appDir 'assets')
+    if ($logo) { Save-Ico (Get-TintIconPath $State.id) ([IO.File]::ReadAllBytes($logo.FullName)) }
+}
+
+# The tray shows its own black and white glyph, which cannot tell instances apart.
+function Set-TrayIcon([string]$AppDir, $State) {
+    if (-not (Test-Path -LiteralPath (Get-CustomIconPath $State.id)) -and -not ([int]("0" + $State.color) % 360)) { return }
+    $logo = Get-AppLogo (Join-Path $AppDir 'assets')
+    if (-not $logo) { return }
+    foreach ($name in 'Tray-Win32.ico', 'Tray-Win32-Dark.ico') {
+        $file = Join-Path $AppDir "app\resources\$name"
+        if (Test-Path -LiteralPath $file) { Save-Ico $file ([IO.File]::ReadAllBytes($logo.FullName)) }
+    }
 }
 
 function Remove-CustomIcon([string]$Id) {

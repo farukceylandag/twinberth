@@ -9,7 +9,7 @@ const tile = (turn) =>
 
 const version = '20.3155.2.0';
 const sample = [
-  { id: 'Work', displayName: 'Claude Work', health: 'ok', needsUpdate: false, version, command: 'work', color: '200', icon: tile(200), shareHistoryWith: '', shareRulesWith: 'main' },
+  { id: 'Work', displayName: 'Claude Work', health: 'ok', needsUpdate: false, version, command: 'work', color: '200', sizeMb: 1100, icon: tile(200), shareHistoryWith: '', shareRulesWith: 'main' },
   { id: 'Side', displayName: 'Side project', health: 'ok', needsUpdate: true, version: '20.3155.1.0', command: '', color: '140', icon: tile(140), shareHistoryWith: 'Work', shareRulesWith: 'Work' },
 ];
 const check = { windows11x64: true, sourceVersion: version, ...pictures, developerMode: true, freeDiskGb: 120, claudeCli: true };
@@ -24,7 +24,12 @@ const actions = {
     apps.push({ id: `App${Date.now()}`, displayName: r.name, health: 'ok', needsUpdate: false, version, command: r.command, color: String(r.color), icon: picture(r.iconData, r.color), shareHistoryWith: r.shareHistoryWith, shareRulesWith: r.shareRulesWith }),
   update: (r) => change(r.id, () => ({ needsUpdate: false, version })),
   repair: (r) => change(r.id, () => ({ health: 'ok', needsUpdate: false, version })),
-  icon: (r) => change(r.id, (app) => ({ icon: picture(r.iconData, app.color) })),
+  edit: (r) =>
+    change(r.id, (app) => {
+      const customIcon = r.iconData === undefined ? app.customIcon : Boolean(r.iconData);
+      const redrawn = r.iconData !== undefined || (!customIcon && String(r.color) !== app.color);
+      return { color: String(r.color), command: r.command, customIcon, icon: redrawn ? picture(r.iconData, r.color) : app.icon };
+    }),
   remove: (r) => (apps = apps.filter((app) => app.id !== r.id)),
 };
 

@@ -67,7 +67,7 @@ export function instancePage(instance, sourceName, actions, check) {
   const manage = [];
   if (health !== 'damaged' && health !== 'unfinished') {
     manage.push(
-      button(text.changeIcon, 'image', () => actions.icon(instance), 'btn-sm btn-subtle-neutral'),
+      button(text.edit, 'image', () => actions.edit(instance), 'btn-sm btn-subtle-neutral'),
       button(text.repair, 'repair', () => actions.run('repair', instance), 'btn-sm btn-subtle-neutral'),
     );
   }
@@ -78,6 +78,7 @@ export function instancePage(instance, sourceName, actions, check) {
     [text.rules, sourceName(instance.shareRulesWith), check?.codeIcon],
     ...(instance.command ? [[text.command, instance.command, check?.codeIcon]] : []),
     [text.version, instance.version, check?.icon],
+    ...(instance.sizeMb ? [[text.size, text.megabytes(instance.sizeMb)]] : []),
   ];
 
   return [

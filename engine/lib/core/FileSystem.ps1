@@ -42,6 +42,12 @@ function New-SharedLink([string]$Source, [string]$Destination) {
     'linked'
 }
 
+# The size of a folder's files, rounded up to whole megabytes.
+function Get-FolderMb([string]$Path) {
+    $bytes = (Get-ChildItem -LiteralPath $Path -Recurse -File -Force | Measure-Object Length -Sum).Sum
+    [int][Math]::Ceiling($bytes / 1MB)
+}
+
 # Deletes a folder without ever walking through a junction.
 function Remove-TreeSafe([string]$Path) {
     if (-not $Path -or -not (Test-Path -LiteralPath $Path)) { return }

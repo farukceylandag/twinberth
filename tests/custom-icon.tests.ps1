@@ -39,9 +39,9 @@ Test-That 'the icon of an existing app can be changed and put back' {
     . $script:Fakes
     New-Png (Join-Path $script:source $script:Asset) 96 'Red'
     $null = New-Work
-    Assert-Equal 'ok' (Set-InstanceIcon 'Work' (New-IconData 'Blue')).code
+    Assert-Equal 'ok' (Edit-Instance 'Work' @{ command = 'twinberth-test-work'; iconData = (New-IconData 'Blue') }).code
     Assert-Equal '96:ff0000ff' (Get-WorkCorner)
-    Assert-Equal 'ok' (Set-InstanceIcon 'Work' '').code
+    Assert-Equal 'ok' (Edit-Instance 'Work' @{ command = 'twinberth-test-work'; iconData = '' }).code
     Assert-Equal '96:ffff0000' (Get-WorkCorner)
     Assert-Equal $false (Test-Path (Join-Path (Get-ProductRoot) 'instances\Work\icon.png'))
     Clear-Env
@@ -59,7 +59,7 @@ Test-That 'a running app keeps its old icon' {
     New-Png (Join-Path $script:source $script:Asset) 96 'Red'
     $null = New-Work @{ iconData = (New-IconData 'Lime') }
     $script:running = $true
-    Assert-Equal 'running' (Set-InstanceIcon 'Work' (New-IconData 'Blue')).code
+    Assert-Equal 'running' (Edit-Instance 'Work' @{ command = 'twinberth-test-work'; iconData = (New-IconData 'Blue') }).code
     $script:running = $false
     Assert-Equal 'ok' (Repair-Instance 'Work').code
     Assert-Equal '96:ff00ff00' (Get-WorkCorner)

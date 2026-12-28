@@ -1,7 +1,7 @@
 ﻿# Entry point of the Twinberth engine. Prints exactly one JSON object { ok, code, message, data }.
 param(
     [string]$Action, [string]$Id, [string]$Name, [string]$Command, [string]$ShareHistoryWith, [string]$ShareRulesWith,
-    [string]$Color, [string[]]$Mcp, [switch]$DeleteConfig, [string]$AppDir, [string]$ConfigDir, [string]$IconDataFile
+    [string]$Color, [string[]]$Mcp, [switch]$DeleteConfig, [string]$AppDir, [string]$ConfigDir, [string]$IconDataFile, [switch]$OriginalIcon
 )
 $ErrorActionPreference = 'Stop'
 $WarningPreference = 'SilentlyContinue'
@@ -9,7 +9,7 @@ $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
 
 function Invoke-Action {
-    if ($Action -in 'open', 'update', 'repair', 'icon', 'remove', 'settings-diff', 'settings-apply') {
+    if ($Action -in 'open', 'update', 'repair', 'edit', 'remove', 'settings-diff', 'settings-apply') {
         if ($Id -cnotmatch '^[A-Za-z][A-Za-z0-9]{0,39}$') { return New-Result 'bad_arguments' 'A valid -Id is required.' }
         if (-not (Get-State $Id)) { return New-Result 'not_found' "No instance called '$Id'." }
     }
@@ -22,7 +22,11 @@ function Invoke-Action {
         'open' { $null = Start-Instance $Id; New-Result 'ok' }
         'update' { Update-Instance $Id }
         'repair' { Repair-Instance $Id }
-        'icon' { Set-InstanceIcon $Id $IconDataFile }
+        'edit' {
+            $changes = @{ color = $Color; command = $Command }
+            if ($OriginalIcon) { $changes.iconData = '' } elseif ($IconDataFile) { $changes.iconData = $IconDataFile }
+            Edit-Instance $Id $changes
+        }
         'remove' { Remove-Instance $Id -DeleteConfig:$DeleteConfig }
         'adopt' { Import-Instance $AppDir $ConfigDir }
         'settings-diff' { & $data @(Get-SettingsDiff (Get-State $Id)) }
@@ -36,5 +40,7 @@ try {
     $result = if ($args.Count) { New-Result 'bad_arguments' 'Unknown argument.' } else { @(Invoke-Action)[-1] }
 }
 catch { $result = @{ ok = $false; code = 'failed'; message = $_.Exception.Message; detail = $null } }
+# Looking is not worth a line; a log that cannot be written never fails the operation.
+if ($Action -and $Action -notin 'check', 'list', 'mcp-list') { try { Write-EngineLog $Action $Id $result.code $result.message } catch { } }
 [ordered]@{ ok = $result.ok; code = $result.code; message = $result.message; data = $result.detail } | ConvertTo-Json -Depth 10 -Compress
 exit ([int](-not $result.ok))

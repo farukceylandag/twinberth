@@ -26,6 +26,11 @@ function Test-That([string]$Name, [scriptblock]$Body) {
 Get-ChildItem (Join-Path $PSScriptRoot '..\engine\lib') -Filter *.ps1 -Recurse -ErrorAction SilentlyContinue |
     ForEach-Object { . $_.FullName }
 Get-ChildItem (Join-Path $PSScriptRoot 'support') -Filter *.ps1 | ForEach-Object { . $_.FullName }
+# No test may open a real window on the person's desktop.
+function Show-Message($Text, $Title) { $script:told = $Text }
+function Show-Question($Text, $Title) { $false }
+function Update-ShellIcons { $script:iconsRefreshed = $true }
+
 Get-ChildItem $PSScriptRoot -Filter *.tests.ps1 | ForEach-Object { . $_.FullName }
 
 Write-Host "$script:passed passed, $script:failed failed"

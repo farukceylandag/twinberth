@@ -35,4 +35,8 @@ function Get-DamagedIds {
     Get-ChildItem -LiteralPath $dir -Directory | Where-Object { (Test-Path -LiteralPath (Get-StatePath $_.Name)) -and -not (Get-State $_.Name) } | ForEach-Object Name
 }
 
-function Set-StateValue($State, [string]$Name, $Value) { $State | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force }
+# A state is a hashtable while it is being created and an object once it was read from disk.
+function Set-StateValue($State, [string]$Name, $Value) {
+    if ($State -is [Collections.IDictionary]) { $State[$Name] = $Value }
+    else { $State | Add-Member -NotePropertyName $Name -NotePropertyValue $Value -Force }
+}

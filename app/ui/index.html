@@ -20,7 +20,11 @@
     <p class="side-label" data-brand="icon" data-brand-text="appsLabel"></p>
     <nav id="nav" aria-live="polite"></nav>
     <button id="refresh" type="button" class="nav-item mt-auto" data-icon="refresh"><span data-text="refresh"></span></button>
-    <p class="note" data-brand="icon" data-brand-text="disclaimer"></p>
+    <button id="releases" type="button" class="nav-item" data-icon="update"><span data-text="releases"></span></button>
+    <footer class="foot">
+      <p data-text="appVersion"></p>
+      <p data-text="disclaimer"></p>
+    </footer>
   </aside>
 
   <main>
@@ -92,15 +96,27 @@
     </form>
   </dialog>
 
-  <dialog id="icon" aria-labelledby="icon-title">
-    <form method="dialog" class="card">
+  <dialog id="edit" aria-labelledby="edit-title">
+    <form method="dialog" novalidate class="card">
       <div class="card-body flex flex-col gap-3">
-        <h2 id="icon-title" data-text="changeIcon"></h2>
-        <div id="change-picker"></div>
-        <p class="note" data-text="iconHint"></p>
+        <h2 id="edit-title" class="card-title"></h2>
+        <fieldset>
+          <legend class="form-label" data-text="iconLabel"></legend>
+          <div id="change-picker"></div>
+        </fieldset>
+        <fieldset class="swatches" id="edit-colors">
+          <legend class="form-label mb-2" data-text="colorLabel"></legend>
+          <div class="flex flex-wrap gap-3"></div>
+          <p class="form-text" id="color-note" data-text="colorLocked" hidden></p>
+        </fieldset>
+        <label class="form-field"><span class="form-label" data-brand="codeIcon" data-brand-text="commandLabel"></span>
+          <input class="form-control font-mono" name="command" maxlength="41" autocomplete="off" spellcheck="false" data-placeholder="commandPlaceholder">
+        </label>
+        <p class="note" data-text="editHint"></p>
+        <p class="text-danger text-sm empty:hidden" id="edit-error" role="alert"></p>
         <div class="flex justify-end gap-2">
-          <button value="cancel" class="btn btn-subtle-neutral" data-text="cancel"></button>
-          <button value="confirm" class="btn btn-primary" data-text="save"></button>
+          <button type="button" value="cancel" class="btn btn-subtle-neutral" data-text="cancel"></button>
+          <button type="submit" class="btn btn-primary" data-text="save"></button>
         </div>
       </div>
     </form>

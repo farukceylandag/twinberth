@@ -87,3 +87,26 @@ Test-That 'a failed registration leaves the old shortcut icon' {
     Assert-Equal '120' (Get-State 'Work').color
     Clear-Env
 }
+
+Test-That 'a foreign shortcut never costs the terminal command' {
+    . $script:Fakes
+    $null = New-Work
+    $link = @(Get-ShortcutPaths (Get-State 'Work'))[0]
+    [IO.File]::WriteAllText($link, 'someone else''s')
+    try { $null = Edit-Instance 'Work' @{ color = ''; command = 'twinberth-test-other' } } catch { }
+    Assert-Equal $true (Test-Path (Get-WorkCommandFile 'twinberth-test-other'))
+    Assert-Equal $false (Test-Path (Get-WorkCommandFile 'twinberth-test-work'))
+    Clear-Env
+}
+Test-That 'a colour change that was cut off is applied on the next try' {
+    . $script:Fakes
+    New-Png (Join-Path $script:source $script:Asset) 96 'Red'
+    $null = New-Work
+    $state = Get-State 'Work'
+    Set-StateValue $state 'color' '120'; Set-StateValue $state 'lookPending' $true; Save-State $state
+    $script:calls = @()
+    Assert-Equal 'ok' (Edit-Instance 'Work' @{ color = '120'; command = 'twinberth-test-work' }).code
+    Assert-Equal 1 @($script:calls | Where-Object { $_ -like 'register*' }).Count
+    Assert-Equal $false ([bool](Get-State 'Work').lookPending)
+    Clear-Env
+}

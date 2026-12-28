@@ -117,9 +117,10 @@ function Install-Instance($State, $Source, [string[]]$McpServers, [string]$IconD
 # Shortcuts, and the terminal command if the instance has one.
 function Add-EntryPoints($State) {
     Save-TintIcon $State   # only now, when the copy it is taken from is the registered one
+    if ($State.command) {
+        New-TerminalCommand $State
+        Add-UserPath (Join-Path (Get-ProductRoot) 'bin')
+    }
     $null = New-Shortcuts $State -SkipExisting:([bool]$State.adopted)
     Update-ShellIcons
-    if (-not $State.command) { return }
-    New-TerminalCommand $State
-    Add-UserPath (Join-Path (Get-ProductRoot) 'bin')
 }

@@ -1,5 +1,11 @@
 // Stands in for the engine in a browser. It keeps its made-up apps for the tab's lifetime, so creating,
 // updating and removing show on screen and survive a reload. `pictures` is put in front by serve.js.
+// `?plain` draws a neutral stand-in instead of the local app's pictures, for images that get published.
+if (location.search.includes('plain')) {
+  const square =
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#d97757"/><g fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"><rect x="22" y="26" width="52" height="36" rx="5"/><path d="M38 72h20M48 62v10"/></g></svg>';
+  Object.assign(pictures, { icon: `data:image/svg+xml,${encodeURIComponent(square)}`, codeIcon: '', chatIcon: '' });
+}
 const tile = (turn) =>
   pictures.icon &&
   'data:image/svg+xml,' +

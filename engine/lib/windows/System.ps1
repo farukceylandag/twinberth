@@ -9,8 +9,12 @@ function Get-FreeDiskGb([string]$Path) { [math]::Round((New-Object IO.DriveInfo 
 
 # Explorer keeps icons cached until it is told they changed.
 function Update-ShellIcons {
-    Add-Type -Namespace Twinberth -Name Shell -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, System.IntPtr a, System.IntPtr b);'
-    [Twinberth.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+    # Only a courtesy to Explorer: a PC that refuses to compile this still gets its app.
+    try {
+        Add-Type -Namespace Twinberth -Name Shell -MemberDefinition '[System.Runtime.InteropServices.DllImport("shell32.dll")] public static extern void SHChangeNotify(int e, uint f, System.IntPtr a, System.IntPtr b);'
+        [Twinberth.Shell]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero)
+    }
+    catch { }
 }
 
 function Show-Message([string]$Text, [string]$Title) {

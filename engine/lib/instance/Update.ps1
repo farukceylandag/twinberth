@@ -75,7 +75,8 @@ function Switch-AppFiles($State, $Source, [string]$Staging) {
     $State.sourceVersion = $Source.version
     Set-PendingFlag $State $false
     Move-UserFiles $State
-    Remove-TreeSafe $previous
+    # The new copy is already registered: a held file must not turn that into a failure. The next run removes it.
+    try { Remove-TreeSafe $previous } catch { }
     New-Result 'ok'
 }
 
@@ -136,10 +137,15 @@ function Edit-Instance([string]$Id, $Changes) {
         if (-not $result.ok) { return $result }
 
         $state = Get-State $Id
-        if ($command -cne [string]$state.command) {
-            Remove-TerminalCommand $state
+        $old = [string]$state.command
+        if ($command -cne $old) {
             Set-StateValue $state 'command' $command
             Save-State $state
+        }
+        # The new command is written first and only then does the old one go, before anything else can fail.
+        if ($command -cne $old) {
+            if ($command) { New-TerminalCommand $state }
+            Remove-TerminalCommand @{ command = $old }
         }
         Add-EntryPoints $state
         $result
@@ -158,20 +164,25 @@ function Set-InstanceLook($State, [string]$Color, [bool]$NewPicture, [byte[]]$Pn
     $keepsPicture = $Png -or ($before -and -not $NewPicture)
     $colorShows = [int]"0$Color" -ne [int]"0$oldColor" -and -not $keepsPicture
 
+    $interrupted = [bool]$State.lookPending
     Set-StateValue $State 'color' $Color
     Save-State $State
-    if (-not ($pictureChanges -or $colorShows)) { return New-Result 'ok' }
-    if ($NewPicture) { if ($Png) { Save-CustomIcon $id $Png } else { Remove-CustomIcon $id } }
+    if (-not ($pictureChanges -or $colorShows -or $interrupted)) { return New-Result 'ok' }
+    # Stays set if the PC goes off in the middle, so the next edit rebuilds although nothing looks new.
+    Set-StateValue $State 'lookPending' $true
+    Save-State $State
 
     $result = $null
-    try { $result = Update-InstanceFiles $id $true }
+    try {
+        if ($NewPicture) { if ($Png) { Save-CustomIcon $id $Png } else { Remove-CustomIcon $id } }
+        $result = Update-InstanceFiles $id $true
+    }
     finally {
-        if (-not $result.ok) {
-            if ($before) { Save-CustomIcon $id $before } else { Remove-CustomIcon $id }
-            $current = Get-State $id
-            Set-StateValue $current 'color' $oldColor
-            Save-State $current
-        }
+        $current = Get-State $id
+        Set-StateValue $current 'lookPending' $false
+        if (-not $result.ok) { Set-StateValue $current 'color' $oldColor }
+        Save-State $current
+        if (-not $result.ok) { if ($before) { Save-CustomIcon $id $before } else { Remove-CustomIcon $id } }
     }
     $result
 }

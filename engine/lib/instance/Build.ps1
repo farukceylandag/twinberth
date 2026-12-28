@@ -38,5 +38,7 @@ function New-StagedCopy($State, $Source, [string]$Staging) {
     $registered = Get-InstancePackage $State.packageName
     if ($registered) { $xml.Package.Identity.Version = Get-NextVersion $xml.Package.Identity.Version "$($registered.Version)" }
     $xml.Save($manifest)
-    Set-IconColor (Join-Path $Staging 'assets') ([int]("0" + $State.color))
+    $custom = Get-CustomIconPath $State.id
+    if (Test-Path -LiteralPath $custom) { Set-IconImage (Join-Path $Staging 'assets') $custom }
+    else { Set-IconColor (Join-Path $Staging 'assets') ([int]("0" + $State.color)) }
 }

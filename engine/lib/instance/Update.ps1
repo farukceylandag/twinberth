@@ -21,7 +21,7 @@ function Update-InstanceFiles([string]$Id, [bool]$Force) {
 
     $source = Get-SourceApp
     if (-not $Force) {
-        if (-not $source) { return New-Result 'no_source' 'The main Claude desktop app is not installed.' }
+        if (-not $source) { return New-Result 'no_source' 'The main Claude Desktop app is not installed.' }
         $intact = Test-Path -LiteralPath (Join-Path $state.appDir 'AppxManifest.xml')
         if ([version]$source.version -le [version]$state.sourceVersion -and ($intact -or $state.adopted)) { return New-Result 'up_to_date' }
     }
@@ -110,5 +110,29 @@ function Move-UserFiles($State) {
     foreach ($item in Get-ChildItem -LiteralPath $previous -Force) {
         $target = Join-Path $State.appDir $item.Name
         if (-not (Test-Path -LiteralPath $target)) { Move-Item -LiteralPath $item.FullName -Destination $target }
+    }
+}
+
+
+# Changes the picture of an existing instance; an empty $DataFile brings the original one back.
+function Set-InstanceIcon([string]$Id, [string]$DataFile) {
+    Invoke-Locked $Id {
+        $png = $null
+        if ($DataFile) {
+            $png = Read-IconData $DataFile
+            if (-not $png) { return New-Result 'bad_icon' 'That file is not a usable picture.' }
+        }
+        $file = Get-CustomIconPath $Id
+        $before = if (Test-Path -LiteralPath $file) { [IO.File]::ReadAllBytes($file) }
+        if ($png) { Save-CustomIcon $Id $png } else { Remove-CustomIcon $Id }
+
+        $result = $null
+        try { $result = Update-InstanceFiles $Id $true }
+        finally {
+            # A refused or failed rebuild leaves the old picture in force.
+            if (-not $result.ok) { if ($before) { Save-CustomIcon $Id $before } else { Remove-CustomIcon $Id } }
+        }
+        if ($result.ok) { Add-EntryPoints (Get-State $Id) }
+        $result
     }
 }

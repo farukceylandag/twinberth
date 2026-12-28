@@ -14,7 +14,7 @@ function Test-ValidAppDir($State) {
 
 function Get-Preflight($Source) {
     if (-not (Test-SupportedOs)) { return New-Result 'unsupported_os' 'Windows 11 x64 is required.' }
-    if (-not $Source) { return New-Result 'no_source' 'The main Claude desktop app is not installed.' }
+    if (-not $Source) { return New-Result 'no_source' 'The main Claude Desktop app is not installed.' }
     if (-not (Test-DeveloperMode)) { return New-Result 'dev_mode_off' 'Turn on Developer Mode: Settings > System > For developers.' }
     if ((Get-FreeDiskGb (Get-UserHome)) -lt 2) { return New-Result 'low_disk' 'At least 2 GB of free disk space is needed.' }
 }

@@ -19,7 +19,10 @@ pub enum Request {
         share_history_with: String,
         share_rules_with: String,
         color: u16,
+        #[serde(default)]
+        icon_data: String,
     },
+    Icon { id: String, icon_data: String },
     Open { id: String },
     Update { id: String },
     Repair { id: String },
@@ -29,6 +32,14 @@ pub enum Request {
 impl Request {
     pub fn changes_something(&self) -> bool {
         !matches!(self, Request::Check | Request::List | Request::Open { .. })
+    }
+
+    /// The picture travels in a file: it is far longer than a command line may be.
+    fn icon_data(&self) -> &str {
+        match self {
+            Request::Create { icon_data, .. } | Request::Icon { icon_data, .. } => icon_data,
+            _ => "",
+        }
     }
 
     /// Values are joined to their parameter with ':', so one starting with '-' is never read as a parameter.
@@ -42,7 +53,7 @@ impl Request {
         match self {
             Request::Check => action("check"),
             Request::List => action("list"),
-            Request::Create { name, command, share_history_with, share_rules_with, color } => {
+            Request::Create { name, command, share_history_with, share_rules_with, color, .. } => {
                 let mut args = action("create");
                 args.push(format!("-Name:{name}"));
                 args.push(format!("-Color:{color}"));
@@ -60,6 +71,7 @@ impl Request {
             Request::Open { id } => with_id("open", id),
             Request::Update { id } => with_id("update", id),
             Request::Repair { id } => with_id("repair", id),
+            Request::Icon { id, .. } => with_id("icon", id),
             Request::Remove { id, delete_config } => {
                 let mut args = with_id("remove", id);
                 if *delete_config {
@@ -79,20 +91,39 @@ fn plain_path(path: &Path) -> PathBuf {
 
 pub fn call(resources: &Path, request: &Request) -> Result<serde_json::Value, String> {
     let windows = std::env::var("SystemRoot").map_err(|_| "SystemRoot is not set".to_string())?;
+    let mut arguments = request.arguments();
+    let picture = match request.icon_data() {
+        "" => None,
+        data => Some(write_picture(data)?),
+    };
+    if let Some(file) = &picture {
+        arguments.push(format!("-IconDataFile:{}", file.display()));
+    }
     let output = Command::new(format!(r"{windows}\System32\WindowsPowerShell\v1.0\powershell.exe"))
         .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"])
         .arg(plain_path(&resources.join("engine").join("twinberth.ps1")))
-        .args(request.arguments())
+        .args(arguments)
         // Inherited from PowerShell 7 it would hide the Windows modules the engine needs.
         .env_remove("PSModulePath")
         .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .map_err(|error| format!("PowerShell could not be started: {error}"))?;
+        .output();
+    if let Some(file) = &picture {
+        let _ = std::fs::remove_file(file);
+    }
+    let output = output.map_err(|error| format!("PowerShell could not be started: {error}"))?;
 
     serde_json::from_slice(&output.stdout).map_err(|_| {
         let details = String::from_utf8_lossy(&output.stderr);
         format!("The engine gave no answer. {}", details.trim())
     })
+}
+
+/// Writes the base64 text of a picture to a new temporary file.
+fn write_picture(data: &str) -> Result<PathBuf, String> {
+    let stamp = std::time::UNIX_EPOCH.elapsed().map_or(0, |time| time.as_nanos());
+    let file = std::env::temp_dir().join(format!("twinberth-icon-{}-{stamp}.txt", std::process::id()));
+    std::fs::write(&file, data).map_err(|error| format!("The picture could not be saved: {error}"))?;
+    Ok(file)
 }
 
 #[cfg(test)]
@@ -127,6 +158,14 @@ mod tests {
             arguments(r#"{"action":"remove","id":"Work","deleteConfig":true}"#),
             ["-Action", "remove", "-Id:Work", "-DeleteConfig"]
         );
+    }
+
+    #[test]
+    fn a_picture_never_goes_on_the_command_line() {
+        let request: Request = serde_json::from_str(r#"{"action":"icon","id":"Work","iconData":"aGk="}"#).expect("a valid request");
+        assert_eq!(request.arguments(), ["-Action", "icon", "-Id:Work"]);
+        assert_eq!(request.icon_data(), "aGk=");
+        assert!(request.changes_something());
     }
 
     #[test]

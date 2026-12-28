@@ -12,7 +12,7 @@
         foreach ($path in @(Get-ShortcutPaths $state)) {
             if (Test-Path -LiteralPath $path) { return New-Result 'name_taken' "A shortcut already exists at $path." }
         }
-        Install-Instance $state $source $Options.mcp
+        Install-Instance $state $source $Options.mcp $Options.iconData
     }
 }
 
@@ -20,6 +20,7 @@
 function Test-CreateRequest($Options, [string]$Id, $Source) {
     $refusal = Get-Preflight $Source
     if ($refusal) { return $refusal }
+    if ($Options.iconData -and -not (Read-IconData $Options.iconData)) { return New-Result 'bad_icon' 'That file is not a usable picture.' }
 
     foreach ($kind in 'History', 'Rules') {
         $with = $Options."share${kind}With"
@@ -67,13 +68,14 @@ function New-InstanceState($Options, [string]$Name, [string]$Id, $Source) {
 }
 
 # Every step after the first write is undone on failure.
-function Install-Instance($State, $Source, [string[]]$McpServers) {
+function Install-Instance($State, $Source, [string[]]$McpServers, [string]$IconData) {
     $instanceDir = Split-Path (Get-StatePath $State.id)
     $hadConfig = Test-Path -LiteralPath $State.configDir
     $registered = $false
     try {
         Save-State $State   # written first, so an interrupted create stays visible and removable
         Copy-Engine
+        if ($IconData) { Save-CustomIcon $State.id (Read-IconData $IconData) }
 
         $staging = "$($State.appDir).twinberth-staging"
         $unknown = New-StagedCopy $State $Source $staging

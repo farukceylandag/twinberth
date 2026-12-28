@@ -1,14 +1,22 @@
-import { canCreate, failedChecks, formError, hues, shareChoices, statusKey, suggestCommand } from './form.js';
+// State, engine calls and dialogs. Drawing lives in view.js and picker.js, rules in form.js.
+import { element } from './dom.js';
+import { canCreate, failedChecks, formError, hues, iconHue, shareChoices, suggestCommand } from './form.js';
+import { icon } from './icons.js';
+import { createPicker, iconData } from './picker.js';
 import { text } from './strings.js';
+import { instancePage, mainId, mainPage, named, navigation, notice, tile, welcomePage } from './view.js';
 
 const $ = (selector) => document.querySelector(selector);
 const createDialog = $('#create');
 const createForm = createDialog.querySelector('form');
 const removeDialog = $('#remove');
+const iconDialog = $('#icon');
 let instances = [];
+let check = null;
+let selected = null;
 
-// The hue a shifted copy of the original orange icon ends up with.
-const iconHue = (shift) => (15 + Number(shift)) % 360;
+const createIcon = createPicker('create-icon', () => updatePreview());
+const changeIcon = createPicker('change-icon', () => {});
 
 // One engine call. Always resolves to { ok, code, message, data }.
 async function engine(request) {
@@ -19,14 +27,9 @@ async function engine(request) {
   }
 }
 
-function element(tag, properties = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), properties);
-  node.append(...children);
-  return node;
-}
-
 function toast(message, bad = false) {
-  const node = element('div', { className: bad ? 'toast bad' : 'toast', textContent: message });
+  const tone = bad ? 'alert-subtle-danger' : 'alert-subtle-success';
+  const node = element('div', { className: `alert ${tone} max-w-sm`, textContent: message });
   $('#toasts').append(node);
   setTimeout(() => node.remove(), bad ? 12000 : 6000);
 }
@@ -37,7 +40,7 @@ function setBusy(message) {
   $('#busy-text').textContent = message;
   $('#busy').hidden = !message;
   // Nothing behind the overlay can be reached, by mouse or keyboard.
-  for (const node of document.querySelectorAll('header, main')) node.inert = Boolean(message);
+  for (const node of document.querySelectorAll('aside, main')) node.inert = Boolean(message);
 }
 
 // A change to an instance: blocks the window, reports the outcome, reloads the list.
@@ -57,90 +60,28 @@ function sourceName(source) {
   return instances.find((i) => i.id === source)?.displayName ?? source;
 }
 
-function card(instance) {
-  const status = statusKey(instance);
-  const button = (label, onclick, className = '') =>
-    element('button', { type: 'button', textContent: label, onclick, className });
-  const row = (label, value) => [element('dt', { textContent: label }), element('dd', { textContent: value })];
-  const { id } = instance;
-
-  const actions = [];
-  if (instance.health === 'ok') actions.push(button(text.open, () => run({ action: 'open', id }), 'primary'));
-  if (status === 'update') actions.push(button(text.update, () => run({ action: 'update', id })));
-  if (instance.health !== 'unfinished' && instance.health !== 'damaged') {
-    actions.push(button(text.repair, () => run({ action: 'repair', id })));
-  }
-  if (instance.health !== 'damaged') actions.push(button(text.remove, () => askRemove(instance), 'danger'));
-
-  const avatar = element('div', { className: 'avatar', textContent: [...instance.displayName][0]?.toUpperCase() ?? '?' });
-  avatar.style.setProperty('--hue', iconHue(instance.color));
-
-  const details = element('dl', { className: 'meta' });
-  if (instance.command) details.append(...row(text.command, instance.command));
-  if (instance.health !== 'damaged') {
-    details.append(
-      ...row(text.history, sourceName(instance.shareHistoryWith)),
-      ...row(text.rules, sourceName(instance.shareRulesWith)),
-      ...row(text.version, instance.version),
-    );
-  }
-
-  return element(
-    'article',
-    { className: 'card' },
-    element(
-      'div',
-      { className: 'top' },
-      avatar,
-      element(
-        'div',
-        {},
-        element('h3', { textContent: instance.displayName }),
-        element('span', { className: status === 'ok' ? 'badge' : 'badge bad', textContent: text.health[status] }),
-      ),
-    ),
-    details,
-    element('div', { className: 'actions' }, ...actions),
-  );
-}
-
-function emptyState(allowed) {
-  const create = element('button', { type: 'button', className: 'primary', textContent: text.newInstance, onclick: openCreate, disabled: !allowed });
-  return element(
-    'div',
-    { className: 'empty' },
-    element('h2', { textContent: text.emptyTitle }),
-    element('p', { textContent: text.emptyBody }),
-    create,
-  );
-}
-
-async function refresh() {
-  const [check, list] = await Promise.all([engine({ action: 'check' }), engine({ action: 'list' })]);
-  if (!check.ok) toast(explain(check), true);
-  if (!list.ok) toast(explain(list), true);
-  instances = list.data ?? [];
-
-  const notices = check.ok
-    ? failedChecks(check.data).map((key) => {
-        const [title, fix] = text.checks[key];
-        return element('div', { className: 'notice' }, element('strong', { textContent: title }), ` — ${fix}`);
-      })
-    : [];
-  $('#checks').replaceChildren(...notices);
-
-  const allowed = check.ok && canCreate(check.data);
-  $('#new').disabled = !allowed;
-  $('#instances').replaceChildren(...(instances.length ? instances.map(card) : [emptyState(allowed)]));
-}
-
 function openCreate() {
   createForm.reset();
+  createIcon.reset();
   $('#create-error').textContent = '';
   for (const select of createForm.querySelectorAll('select')) {
     select.replaceChildren(...shareChoices(instances, text).map(([value, label]) => new Option(label, value)));
   }
+  updatePreview();
   createDialog.showModal();
+}
+
+// Shows what is about to be created.
+function updatePreview() {
+  const { name, color } = createForm.elements;
+  const shown = name.value.trim() || text.namePlaceholder;
+  const picture = createIcon.picture(color.value);
+  const preview = tile(picture || check?.icon, shown, color.value);
+  preview.id = 'preview-tile';
+  // The engine turns the hue of the original icon by the same angle.
+  if (!picture && check?.icon) preview.style.filter = `hue-rotate(${color.value}deg)`;
+  $('#preview-tile').replaceWith(preview);
+  $('#preview-name').textContent = shown;
 }
 
 function askRemove(instance) {
@@ -154,9 +95,56 @@ function askRemove(instance) {
   removeDialog.showModal();
 }
 
+function askIcon(instance) {
+  changeIcon.reset();
+  iconDialog.returnValue = '';
+  iconDialog.onclose = () => {
+    if (iconDialog.returnValue !== 'confirm') return;
+    const picture = changeIcon.picture(instance.color || 0);
+    run({ action: 'icon', id: instance.id, iconData: picture && iconData(picture) });
+  };
+  iconDialog.showModal();
+}
+
+const pageActions = { run: (action, instance) => run({ action, id: instance.id }), remove: askRemove, icon: askIcon };
+
+function select(id) {
+  selected = id;
+  draw();
+}
+
+function draw() {
+  $('#nav').replaceChildren(...navigation(check, instances, selected, select));
+  const instance = instances.find((i) => i.id === selected);
+  const allowed = Boolean(check) && canCreate(check);
+  let page;
+  if (instance) page = instancePage(instance, sourceName, pageActions, check);
+  else if (selected === mainId && check) page = mainPage(check);
+  else page = welcomePage(allowed, openCreate);
+  $('#page').replaceChildren(...page);
+  // Labels of the fixed markup that name a product get its picture too.
+  for (const node of document.querySelectorAll('[data-brand]')) {
+    node.replaceChildren(named(text[node.dataset.brandText], check?.[node.dataset.brand]));
+  }
+  $('#new').disabled = !allowed;
+}
+
+async function refresh() {
+  const [checked, list] = await Promise.all([engine({ action: 'check' }), engine({ action: 'list' })]);
+  if (!checked.ok) toast(explain(checked), true);
+  if (!list.ok) toast(explain(list), true);
+  check = checked.ok ? checked.data : null;
+  instances = list.data ?? [];
+  if (selected !== mainId && !instances.some((i) => i.id === selected)) selected = instances[0]?.id ?? null;
+
+  $('#checks').replaceChildren(...(check ? failedChecks(check).map(notice) : []));
+  draw();
+}
+
 createForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const fields = Object.fromEntries(new FormData(createForm));
+  delete fields['create-icon'];
   fields.name = fields.name.trim();
   fields.color = Number(fields.color);
   const invalid = formError(fields);
@@ -164,9 +152,14 @@ createForm.addEventListener('submit', async (event) => {
     $('#create-error').textContent = text.errors[invalid];
     return;
   }
+  const picture = createIcon.picture(fields.color);
   createDialog.close();
-  const result = await run({ action: 'create', ...fields });
-  if (result.ok) return;
+  const before = new Set(instances.map((i) => i.id));
+  const result = await run({ action: 'create', ...fields, iconData: picture && iconData(picture) });
+  if (result.ok) {
+    select(instances.find((i) => !before.has(i.id))?.id ?? selected);
+    return;
+  }
   // Keep what was typed, so it can be corrected.
   $('#create-error').textContent = explain(result);
   createDialog.showModal();
@@ -177,6 +170,7 @@ let commandTouched = false;
 createForm.elements.name.addEventListener('input', () => {
   if (!commandTouched) createForm.elements.command.value = suggestCommand(createForm.elements.name.value);
 });
+createForm.addEventListener('input', () => updatePreview());
 createForm.elements.command.addEventListener('input', () => (commandTouched = true));
 createForm.addEventListener('reset', () => (commandTouched = false));
 
@@ -185,11 +179,17 @@ $('#new').addEventListener('click', openCreate);
 $('#refresh').addEventListener('click', refresh);
 
 for (const node of document.querySelectorAll('[data-text]')) node.textContent = text[node.dataset.text];
+for (const node of document.querySelectorAll('[data-icon]')) node.prepend(icon(node.dataset.icon));
+for (const node of document.querySelectorAll('[data-placeholder]')) node.placeholder = text[node.dataset.placeholder];
 for (const [index, hue] of hues.entries()) {
   const input = element('input', { type: 'radio', name: 'color', value: hue, defaultChecked: index === 0 });
   input.style.setProperty('--hue', iconHue(hue));
   input.setAttribute('aria-label', `${hue}`);
   $('#colors').append(input);
 }
+$('#create-picker').append(createIcon.node);
+$('#change-picker').append(changeIcon.node);
 
-refresh();
+// The splash stays until the first list is drawn, and long enough not to flash.
+const minimum = new Promise((done) => setTimeout(done, 900));
+Promise.all([refresh(), minimum]).finally(() => $('#splash').classList.add('done'));

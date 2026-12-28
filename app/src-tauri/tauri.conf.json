@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "identifier": "io.github.farukceylandag.twinberth",
   "build": {
-    "frontendDist": "../ui"
+    "frontendDist": "../ui",
+    "beforeBuildCommand": "npm run css",
+    "beforeDevCommand": "npm run css"
   },
   "app": {
     "withGlobalTauri": true,
@@ -21,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
     }
   },
   "bundle": {

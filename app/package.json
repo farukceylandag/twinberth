@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "preview": "node preview/serve.js",
+    "css": "tailwindcss -i styles/app.css -o ui/styles.css --minify",
+    "preview": "npm run css && node preview/serve.js",
     "dev": "tauri dev",
     "build": "tauri build"
   },

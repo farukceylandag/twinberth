@@ -1,7 +1,7 @@
 ﻿# Design
 
 ## Goal
-Several Claude desktop apps on one Windows PC, each signed in to its own account, without touching the
+Several Claude Desktop apps on one Windows PC, each signed in to its own account, without touching the
 installed app and without ever handling credentials.
 
 ## Principles

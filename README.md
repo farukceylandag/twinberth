@@ -1,6 +1,6 @@
 ﻿# Twinberth
 
-Run more than one Claude desktop app on Windows, side by side, each signed in to its own account.
+Run more than one Claude Desktop app on Windows, side by side, each signed in to its own account.
 
 > **Experimental.** There is no graphical interface yet, and creating an instance has only been tested
 > against fakes. Do not use it on data you cannot afford to lose.
@@ -10,7 +10,7 @@ Twinberth is an independent project. It is **not affiliated with, endorsed by or
 
 ## What it does
 
-The Claude desktop app allows one copy of itself and one signed-in account. Twinberth builds a second (third,
+The Claude Desktop app allows one copy of itself and one signed-in account. Twinberth builds a second (third,
 fourth) registered Windows app from the copy **already installed on your PC**, so each has its own name,
 Start menu entry, window and data.
 
@@ -30,7 +30,7 @@ are, **including any keys or tokens written inside them**. Without `-Mcp` nothin
 ## Requirements
 
 - Windows 11, x64
-- The Claude desktop app, installed
+- The Claude Desktop app, installed
 - Developer Mode on (Settings > System > For developers). Twinberth never turns it on for you.
 - About 1 GB of disk space per instance, and at least 2 GB free to create or update one
 - Claude Code, only if you want a terminal command per instance

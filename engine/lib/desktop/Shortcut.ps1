@@ -42,7 +42,8 @@ function New-Shortcuts($State, [switch]$SkipExisting) {
         $icon = Join-Path $State.appDir 'app\Claude.exe'
         $userHome = (Get-UserHome).TrimEnd('\')
         if ($icon.StartsWith("$userHome\", [StringComparison]::OrdinalIgnoreCase)) { $icon = '%USERPROFILE%' + $icon.Substring($userHome.Length) }
-        $link.IconLocation = "$icon,0"
+        $custom = Get-CustomIconPath $State.id 'ico'
+        $link.IconLocation = if (Test-Path -LiteralPath $custom) { "$custom,0" } else { "$icon,0" }
         $link.Save()
         Move-Item -LiteralPath $temp -Destination $path -Force
     }

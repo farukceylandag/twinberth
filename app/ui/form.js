@@ -3,6 +3,9 @@
 // Icon hue shifts in degrees; 0 keeps the original icon.
 export const hues = [200, 140, 260, 320, 80, 0];
 
+// The hue a shifted copy of the original orange icon ends up with.
+export const iconHue = (shift) => (15 + Number(shift)) % 360;
+
 export function suggestCommand(name) {
   const ascii = name
     .replaceAll('ı', 'i')

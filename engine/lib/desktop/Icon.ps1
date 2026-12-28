@@ -21,3 +21,69 @@
     }
     $attributes.Dispose()
 }
+
+
+# The picture a person chose is kept with the instance, so updates and repairs can put it back.
+function Get-CustomIconPath([string]$Id, [string]$Extension = 'png') { Join-Path (Split-Path (Get-StatePath $Id)) "icon.$Extension" }
+
+# $DataFile holds a base64 picture. Returns its PNG bytes, or nothing when it is not a usable picture.
+function Read-IconData([string]$DataFile) {
+    try {
+        if ((Get-Item -LiteralPath $DataFile).Length -gt 2MB) { return }
+        Add-Type -AssemblyName System.Drawing
+        $stream = New-Object IO.MemoryStream(, [Convert]::FromBase64String([IO.File]::ReadAllText($DataFile).Trim()))
+        $image = [Drawing.Image]::FromStream($stream)
+        $png = Get-ScaledPng $image 256 256
+        $image.Dispose(); $stream.Dispose()
+        , $png
+    }
+    catch { }
+}
+
+# The picture, centred and square, on a canvas of the given size.
+function Get-ScaledPng($Image, [int]$Width, [int]$Height) {
+    $bitmap = New-Object Drawing.Bitmap $Width, $Height
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    $graphics.InterpolationMode = [Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+    $graphics.PixelOffsetMode = [Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+    $edge = [Math]::Min($Width, $Height)
+    # Without mirrored sampling at the border the outermost pixels come out half transparent.
+    $attributes = New-Object Drawing.Imaging.ImageAttributes
+    $attributes.SetWrapMode([Drawing.Drawing2D.WrapMode]::TileFlipXY)
+    $area = New-Object Drawing.Rectangle ([int](($Width - $edge) / 2)), ([int](($Height - $edge) / 2)), $edge, $edge
+    $graphics.DrawImage($Image, $area, 0, 0, $Image.Width, $Image.Height, [Drawing.GraphicsUnit]::Pixel, $attributes)
+    $attributes.Dispose()
+    $result = New-Object IO.MemoryStream
+    $bitmap.Save($result, [Drawing.Imaging.ImageFormat]::Png)
+    $graphics.Dispose(); $bitmap.Dispose()
+    , $result.ToArray()
+    $result.Dispose()
+}
+
+# Saves the picture as PNG for the app and as ICO for the shortcuts.
+function Save-CustomIcon([string]$Id, [byte[]]$Png) {
+    [IO.File]::WriteAllBytes((Get-CustomIconPath $Id), $Png)
+    # ICO header for one 256x256 PNG entry: reserved, type, count, size 0 = 256, planes, bits, length, offset.
+    $header = [byte[]](0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 32, 0) + [BitConverter]::GetBytes([int]$Png.Length) + [BitConverter]::GetBytes([int]22)
+    [IO.File]::WriteAllBytes((Get-CustomIconPath $Id 'ico'), [byte[]]($header + $Png))
+}
+
+function Remove-CustomIcon([string]$Id) {
+    foreach ($extension in 'png', 'ico') { Remove-Item -LiteralPath (Get-CustomIconPath $Id $extension) -Force -ErrorAction SilentlyContinue }
+}
+
+# Puts the chosen picture over every icon of the app copy, each at its own size.
+function Set-IconImage([string]$AssetsDir, [string]$PngPath) {
+    if (-not (Test-Path -LiteralPath $AssetsDir)) { return }
+    Add-Type -AssemblyName System.Drawing
+    $source = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($PngPath))
+    $picture = [Drawing.Image]::FromStream($source)
+    foreach ($file in [IO.Directory]::GetFiles($AssetsDir, '*.png')) {
+        $stream = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($file))
+        $current = [Drawing.Image]::FromStream($stream)
+        $width = $current.Width; $height = $current.Height
+        $current.Dispose(); $stream.Dispose()
+        [IO.File]::WriteAllBytes($file, (Get-ScaledPng $picture $width $height))
+    }
+    $picture.Dispose(); $source.Dispose()
+}

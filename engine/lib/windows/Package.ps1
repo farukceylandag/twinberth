@@ -23,7 +23,10 @@ function Unregister-Instance([string]$PackageName, [string]$AppDir) {
     $package | Remove-AppxPackage -ErrorAction Stop
 }
 
-function Start-InstanceAlias([string]$Alias) { Start-Process (Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\$Alias") }
+function Start-InstanceAlias([string]$Alias, [string]$DataDir) {
+    # Windows PowerShell does not quote arguments itself, and the profile path may contain spaces.
+    Start-Process (Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\$Alias") -ArgumentList "--user-data-dir=`"$DataDir`""
+}
 
 function Get-RunningProcesses([string]$AppDir) {
     $prefix = $AppDir.TrimEnd('\') + '\'

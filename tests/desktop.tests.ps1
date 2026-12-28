@@ -144,3 +144,15 @@ Test-That 'an app that cannot be started says so instead of doing nothing' {
     Assert-Equal $true ($script:told -match 'could not be started.*no package identity')
     Clear-Env
 }
+
+Test-That 'each instance starts with a data folder of its own' {
+    . $script:Fakes
+    $script:started = @()
+    function Start-InstanceAlias($Alias, $DataDir) { $script:started += $DataDir }
+    $null = New-Work
+    $null = New-Instance @{ name = 'Home'; command = 'twinberth-test-home' }
+    Start-Instance 'Work'; Start-Instance 'Home'
+    Assert-Equal $false ($script:started[0] -eq $script:started[1])
+    Assert-Equal $true ($script:started[0] -like "*\Packages\$(Get-PackageFamily 'Twinberth.Work' 'CN=Twinberth-Work')\LocalCache\Roaming\Claude")
+    Clear-Env
+}

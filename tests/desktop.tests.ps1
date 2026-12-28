@@ -132,3 +132,15 @@ Test-That 'a refused update is told to the person, and the app still starts' {
     Assert-Equal $true $script:started
     Assert-Equal $true ($script:told -like '*Not enough space.*')
 }
+
+Test-That 'an app that cannot be started says so instead of doing nothing' {
+    . $script:Fakes
+    $null = New-Work
+    function Start-InstanceAlias { throw 'no package identity' }
+    $script:told = $null
+    function Show-Message($Text) { $script:told = $Text }
+    $saved = $env:CLAUDE_CONFIG_DIR
+    try { Start-Instance 'Work' } finally { $env:CLAUDE_CONFIG_DIR = $saved }
+    Assert-Equal $true ($script:told -match 'could not be started.*no package identity')
+    Clear-Env
+}

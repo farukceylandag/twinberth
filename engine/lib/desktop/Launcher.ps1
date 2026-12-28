@@ -19,7 +19,9 @@ function Start-Instance([string]$Id) {
     $blocked = @((Initialize-ConfigDirectory $state).blocked)
     if ($blocked.Count) { Write-Warning "Not shared, a different folder is in the way: $($blocked -join ', ')" }
     $env:CLAUDE_CONFIG_DIR = $state.configDir
-    Start-InstanceAlias $state.alias
+    # The launcher window is hidden: without a box, a failed start looks like nothing happened.
+    try { Start-InstanceAlias $state.alias }
+    catch { Show-Message "The app could not be started: $($_.Exception.Message) Try Repair in Twinberth, then restart Windows." $state.displayName }
 }
 
 function Get-LauncherPath([string]$Id) { Join-Path (Split-Path (Get-StatePath $Id)) 'launch.ps1' }

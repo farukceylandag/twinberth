@@ -12,6 +12,22 @@ function Get-UnknownManifestItems([xml]$Xml) {
     $Xml.SelectNodes("//*[local-name()='Application']") | Where-Object { $script:KnownApplications -cnotcontains $_.Id } | ForEach-Object { "application:$($_.Id)" }
 }
 
+# Windows names a package family after the publisher: 8 bytes of its SHA-256, in base 32.
+function Get-PackageFamily([string]$PackageName, [string]$Publisher) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $hash = $sha.ComputeHash([Text.Encoding]::Unicode.GetBytes($Publisher))
+    $sha.Dispose()
+    $bits = (-join ($hash[0..7] | ForEach-Object { [Convert]::ToString($_, 2).PadLeft(8, '0') })) + '0'
+    $id = -join (0..12 | ForEach-Object { '0123456789abcdefghjkmnpqrstvwxyz'[[Convert]::ToInt32($bits.Substring(5 * $_, 5), 2)] })
+    "${PackageName}_$id"
+}
+
+# Every package sees the same virtual %APPDATA%\Claude, so two apps would take each other for one
+# already running. The real folder behind it is different for each, and holds the same data.
+function Get-InstanceDataDir([string]$PackageName, [string]$Publisher) {
+    Join-Path $env:LOCALAPPDATA "Packages\$(Get-PackageFamily $PackageName $Publisher)\LocalCache\Roaming\Claude"
+}
+
 function Remove-ManifestNodes([xml]$Xml, [scriptblock]$Filter, [string]$XPath) {
     foreach ($node in @($Xml.SelectNodes($XPath) | Where-Object $Filter)) { [void]$node.ParentNode.RemoveChild($node) }
 }
@@ -44,6 +60,10 @@ function ConvertTo-InstanceManifest([xml]$Xml, [string]$PackageName, [string]$Pu
     $entry = $m.CreateElement('uap5', 'ExecutionAlias', $script:Uap5)
     $entry.SetAttribute('Alias', $Alias)
     [void]$holder.AppendChild($entry); [void]$extension.AppendChild($holder); [void]$extensions.AppendChild($extension)
+
+    foreach ($protocol in $m.SelectNodes("//*[local-name()='Protocol']")) {
+        $protocol.SetAttribute('Parameters', "--user-data-dir=`"$(Get-InstanceDataDir $PackageName $Publisher)`" -- `"%1`"")
+    }
 
     Remove-ManifestNodes $m { -not $_.SelectSingleNode('*') } "//*[local-name()='Extensions']"
     $m

@@ -46,3 +46,12 @@ Test-That 'unknown capability, extension and application are reported' {
     $x.SelectSingleNode("//*[local-name()='Application'][@Id='SshProxy']").SetAttribute('Id', 'NewApp')
     Assert-Equal 'application:NewApp,capability:newThing,extension:windows.newKind' ((Get-UnknownManifestItems $x | Sort-Object) -join ',')
 }
+
+Test-That 'the package family is derived the way Windows does it' {
+    Assert-Equal 'Claude2_jm1nafrwnhv80' (Get-PackageFamily 'Claude2' 'CN=Claude2Local')
+}
+Test-That 'a sign-in link reaches the instance in its own data folder' {
+    $protocol = (Get-Result).SelectSingleNode("//*[local-name()='Protocol']")
+    $family = Get-PackageFamily 'Twinberth.Work' 'CN=Twinberth-Work'
+    Assert-Equal "--user-data-dir=`"$env:LOCALAPPDATA\Packages\$family\LocalCache\Roaming\Claude`" -- `"%1`"" $protocol.Parameters
+}

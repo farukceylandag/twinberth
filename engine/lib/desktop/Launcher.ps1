@@ -1,4 +1,4 @@
-﻿function Get-UpdateDecision($MainVersion, $CopyVersion, [bool]$Running) {
+function Get-UpdateDecision($MainVersion, $CopyVersion, [bool]$Running) {
     if ($MainVersion -and $CopyVersion -and -not $Running -and [version]$MainVersion -gt [version]$CopyVersion) { 'ask' } else { 'start' }
 }
 
@@ -20,7 +20,7 @@ function Start-Instance([string]$Id) {
     if ($blocked.Count) { Write-Warning "Not shared, a different folder is in the way: $($blocked -join ', ')" }
     $env:CLAUDE_CONFIG_DIR = $state.configDir
     # The launcher window is hidden: without a box, a failed start looks like nothing happened.
-    try { Start-InstanceAlias $state.alias }
+    try { Start-InstanceAlias $state.alias (Get-InstanceDataDir $state.packageName $state.publisher) }
     catch { Show-Message "The app could not be started: $($_.Exception.Message) Try Repair in Twinberth, then restart Windows." $state.displayName }
 }
 

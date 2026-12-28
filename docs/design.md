@@ -1,0 +1,52 @@
+﻿# Design
+
+## Goal
+Several Claude desktop apps on one Windows PC, each signed in to its own account, without touching the
+installed app and without ever handling credentials.
+
+## Principles
+- No vendor files in this repository. Each copy is built on the user's PC from their own install.
+- Never read, copy or move sign-in tokens or credential files. MCP server entries are copied only when named.
+- Never delete what the tool did not create. In an adopted folder only the app's own items are removed, so files placed inside them go with them. Never force-close an app. Never ask for admin rights.
+- No telemetry.
+
+## How an instance is built
+1. Copy the installed app into a staging folder, without the signature files.
+2. Edit its manifest: own identity and publisher, own display name and execution alias; drop the service,
+   firewall rules, startup task and extra applications; keep registry writes inside the package.
+   An unknown capability, extension or application stops the run instead of being edited blindly.
+3. Move the staging folder into place and register it as a developer-mode package.
+4. Add shortcuts that start a small launcher. The launcher offers an update when the main app is newer,
+   sets the instance's Claude Code folder and starts the app.
+
+## Safety
+- State is written before the first side effect, so an interrupted create is visible and removable.
+- An update keeps the previous copy until Windows has accepted the new one.
+- Only packages registered from the instance's own folder can be unregistered, and only by `remove` or by undoing a failed `create`.
+- A config folder is deleted only if the tool created it and no other instance shares from it.
+- Folder links are removed as links; nothing is deleted through them.
+- One lock for the whole tool, so two operations that change instances never run at once.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `engine/twinberth.ps1` | entry point: arguments in, one JSON object out |
+| `engine/lib/core/` | names, state files, safe file operations, JSON, results |
+| `engine/lib/windows/` | every call that asks Windows about packages or the system |
+| `engine/lib/instance/` | manifest edit and the create, update, remove, adopt and query operations |
+| `engine/lib/sharing/` | shared folders, settings and MCP servers |
+| `engine/lib/desktop/` | launcher, shortcuts, terminal command, PATH and icon |
+| `tests/` | one file per area; `tests/support/` holds the fakes and fixtures |
+
+## Decisions
+- **PowerShell 5.1 compatible:** present on every supported PC, no runtime to install.
+- **No test framework:** a small runner keeps the project free of dependencies.
+- **Windows calls are isolated** in `engine/lib/windows/`, so tests never register or unregister anything.
+
+## Not planned for the first version
+macOS and Linux, switching accounts inside one window, merging the desktop apps' chat lists, renaming an
+existing instance.
+
+## Next
+A small desktop interface on top of the engine.

@@ -1,0 +1,38 @@
+﻿function Get-UpdateDecision($MainVersion, $CopyVersion, [bool]$Running) {
+    if ($MainVersion -and $CopyVersion -and -not $Running -and [version]$MainVersion -gt [version]$CopyVersion) { 'ask' } else { 'start' }
+}
+
+function Start-Instance([string]$Id) {
+    $state = Get-State $Id
+    if (-not $state) { throw "not_found: $Id" }
+    if ($state.status -eq 'creating') { throw "unfinished: $Id" }
+    $main = Get-SourceApp
+    $running = [bool](Get-RunningProcesses $state.appDir)
+    if ((Get-UpdateDecision $main.version $state.sourceVersion $running) -eq 'ask' -and
+        (Show-Question "A newer app version is available. Update '$($state.displayName)' now?" $state.displayName)) {
+        # A failed update keeps the old version, so starting is still right.
+        try { $null = Update-Instance $Id } catch { Write-Warning "Update failed: $($_.Exception.Message)" }
+    }
+    Get-ChildItem env: | Where-Object Name -like 'ANTHROPIC_*' | ForEach-Object { Remove-Item "env:$($_.Name)" }
+    $blocked = @((Initialize-ConfigDirectory $state).blocked)
+    if ($blocked.Count) { Write-Warning "Not shared, a different folder is in the way: $($blocked -join ', ')" }
+    $env:CLAUDE_CONFIG_DIR = $state.configDir
+    Start-InstanceAlias $state.alias
+}
+
+function Get-LauncherPath([string]$Id) { Join-Path (Split-Path (Get-StatePath $Id)) 'launch.ps1' }
+
+function ConvertTo-QuotedLiteral([string]$Text) { "'" + [Management.Automation.Language.CodeGeneration]::EscapeSingleQuotedStringContent($Text) + "'" }
+
+function Write-Launcher($State) {
+    $path = Get-LauncherPath $State.id
+    $lib = ConvertTo-QuotedLiteral (Join-Path (Get-ProductRoot) 'engine\lib')
+    $text = @(
+        "`$ErrorActionPreference = 'Stop'"
+        "Get-ChildItem -LiteralPath $lib -Filter *.ps1 -Recurse | ForEach-Object { . `$_.FullName }"
+        "Start-Instance $(ConvertTo-QuotedLiteral $State.id)"
+    ) -join "`r`n"
+    [IO.Directory]::CreateDirectory((Split-Path $path)) | Out-Null
+    [IO.File]::WriteAllText($path, $text, (New-Object Text.UTF8Encoding $true))
+    $path
+}

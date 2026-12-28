@@ -1,0 +1,32 @@
+﻿$script:LibDir = Split-Path $PSScriptRoot   # the lib folder itself
+
+function Copy-Engine {
+    $source = Split-Path $script:LibDir
+    $destination = Join-Path (Get-ProductRoot) 'engine'
+    if (Test-SamePath $source $destination) { return }
+
+    # The new files are complete before the installed ones go, and no file of an earlier version stays.
+    $lib = Join-Path $destination 'lib'
+    Remove-TreeSafe "$lib.new"
+    [IO.Directory]::CreateDirectory($destination) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $source 'lib') -Destination "$lib.new" -Recurse -Force
+    if (-not (Get-ChildItem -LiteralPath "$lib.new" -Filter *.ps1 -Recurse)) { throw 'the engine files could not be copied' }
+    Remove-TreeSafe $lib
+    Move-Folder "$lib.new" $lib
+    $entry = Join-Path $source 'twinberth.ps1'
+    if (Test-Path -LiteralPath $entry) { Copy-Item -LiteralPath $entry -Destination $destination -Force }
+}
+
+# Builds a ready-to-register copy in $Staging. Returns $null, or the unknown manifest items.
+function New-StagedCopy($State, $Source, [string]$Staging) {
+    Remove-TreeSafe $Staging
+    $null = robocopy $Source.dir $Staging /E /XF AppxSignature.p7x AppxBlockMap.xml '[Content_Types].xml' /XD AppxMetadata microsoft.system.package.metadata /R:1 /W:1
+    if ($LASTEXITCODE -ge 8) { throw "copying the app failed (robocopy $LASTEXITCODE)" }
+    $manifest = Join-Path $Staging 'AppxManifest.xml'
+    $xml = New-Object Xml.XmlDocument
+    $xml.Load($manifest)
+    $unknown = @(Get-UnknownManifestItems $xml)
+    if ($unknown.Count) { Remove-TreeSafe $Staging; return $unknown }
+    (ConvertTo-InstanceManifest $xml $State.packageName $State.publisher $State.displayName $State.alias).Save($manifest)
+    Set-IconColor (Join-Path $Staging 'assets') ([int]("0" + $State.color))
+}

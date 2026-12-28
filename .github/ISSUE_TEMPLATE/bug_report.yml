@@ -1,0 +1,25 @@
+name: Bug report
+description: Something does not work
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Twinberth version
+      description: Shown under What's New.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Claude Desktop version
+      description: Shown on the Claude Desktop page in Twinberth.
+  - type: textarea
+    attributes:
+      label: Log
+      description: The last lines of %USERPROFILE%\.twinberth\engine.log. Never include tokens, credential files or chat contents.
+      render: text

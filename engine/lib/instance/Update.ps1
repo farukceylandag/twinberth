@@ -1,4 +1,4 @@
-﻿function Update-Instance([string]$Id) { Invoke-Locked $Id { Update-InstanceFiles $Id $false } }
+function Update-Instance([string]$Id) { Invoke-Locked $Id { Update-InstanceFiles $Id $false } }
 
 function Repair-Instance([string]$Id) {
     Invoke-Locked $Id {
@@ -115,8 +115,8 @@ function Move-UserFiles($State) {
 }
 
 
-# Changes how an instance looks and how it is called from a terminal.
-# $Changes: color and command are the wanted values; iconData is absent to keep the picture,
+# Changes what an instance is called, how it looks and how it is started from a terminal.
+# $Changes: name, color and command are the wanted values; iconData is absent to keep the picture,
 # '' for the original icon, or a file holding the new one.
 function Edit-Instance([string]$Id, $Changes) {
     Invoke-Locked $Id {
@@ -133,9 +133,20 @@ function Edit-Instance([string]$Id, $Changes) {
             if (-not $png) { return New-Result 'bad_icon' 'That file is not a usable picture.' }
         }
 
-        $result = Set-InstanceLook $state ([string]$Changes.color) ($null -ne $Changes.iconData) $png
-        if (-not $result.ok) { return $result }
+        $name = ([string]$Changes.name).Trim()
+        $nameBefore = ''
+        if ($name -and $name -cne $state.displayName) {
+            $refusal = Test-Rename $state $name
+            if ($refusal) { return $refusal }
+            $nameBefore = $state.displayName
+            # Kept until the old shortcuts are gone, so a cut-off rename is finished by the next edit.
+            if (-not $state.previousName) { Set-StateValue $state 'previousName' $nameBefore }
+            Set-StateValue $state 'displayName' $name
+        }
 
+        $result = Set-InstanceLook $state ([string]$Changes.color) ($null -ne $Changes.iconData) $png $nameBefore
+        if (-not $result.ok) { return $result }
+        Remove-OldShortcuts (Get-State $Id)
         $state = Get-State $Id
         $old = [string]$state.command
         if ($command -cne $old) {
@@ -152,9 +163,29 @@ function Edit-Instance([string]$Id, $Changes) {
     }
 }
 
-# Saves colour and picture and rebuilds only when the icon really changes. A refused or failed rebuild
-# leaves the old ones in force.
-function Set-InstanceLook($State, [string]$Color, [bool]$NewPicture, [byte[]]$Png) {
+function Remove-OldShortcuts($State) {
+    if (-not $State.previousName) { return }
+    if ($State.previousName -ne $State.displayName) { Remove-Shortcuts @{ id = $State.id; displayName = $State.previousName } }
+    Set-StateValue $State 'previousName' ''
+    Save-State $State
+}
+
+# A name is taken when another app has it or a file of somebody else's sits where its shortcut goes.
+function Test-Rename($State, [string]$Name) {
+    if ($Name.Length -gt 64) { return New-Result 'bad_name' 'The name must be 1 to 64 characters.' }
+    if (@(Get-AllStates | Where-Object { $_.id -ne $State.id -and $_.displayName -eq $Name }).Count) {
+        return New-Result 'name_taken' "An app called '$Name' already exists."
+    }
+    foreach ($path in @(Get-ShortcutPaths @{ displayName = $Name })) {
+        if ((Test-Path -LiteralPath $path) -and -not (Test-OwnShortcut $path $State)) {
+            return New-Result 'name_taken' "A shortcut already exists at $path."
+        }
+    }
+}
+
+# Saves colour and picture and rebuilds only when the icon or the name really changes. A refused or
+# failed rebuild leaves the old ones in force.
+function Set-InstanceLook($State, [string]$Color, [bool]$NewPicture, [byte[]]$Png, [string]$NameBefore) {
     $id = $State.id
     $file = Get-CustomIconPath $id
     $before = if (Test-Path -LiteralPath $file) { [IO.File]::ReadAllBytes($file) }
@@ -167,7 +198,7 @@ function Set-InstanceLook($State, [string]$Color, [bool]$NewPicture, [byte[]]$Pn
     $interrupted = [bool]$State.lookPending
     Set-StateValue $State 'color' $Color
     Save-State $State
-    if (-not ($pictureChanges -or $colorShows -or $interrupted)) { return New-Result 'ok' }
+    if (-not ($pictureChanges -or $colorShows -or $NameBefore -or $interrupted)) { return New-Result 'ok' }
     # Stays set if the PC goes off in the middle, so the next edit rebuilds although nothing looks new.
     Set-StateValue $State 'lookPending' $true
     Save-State $State
@@ -181,6 +212,7 @@ function Set-InstanceLook($State, [string]$Color, [bool]$NewPicture, [byte[]]$Pn
         $current = Get-State $id
         Set-StateValue $current 'lookPending' (-not $result.ok -and $interrupted)
         if (-not $result.ok) { Set-StateValue $current 'color' $oldColor }
+        if (-not $result.ok -and $NameBefore) { Set-StateValue $current 'displayName' $NameBefore }
         Save-State $current
         if (-not $result.ok) { if ($before) { Save-CustomIcon $id $before } else { Remove-CustomIcon $id } }
     }

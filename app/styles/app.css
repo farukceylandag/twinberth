@@ -714,3 +714,12 @@ dialog .card-body {
     font-size: 1.75rem;
   }
 }
+
+/* Signing in wears Claude's own colour. */
+.btn-claude {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-claude:hover:not(:disabled) {
+  background: #c6613f;
+}

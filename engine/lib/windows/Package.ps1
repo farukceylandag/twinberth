@@ -28,6 +28,12 @@ function Start-InstanceAlias([string]$Alias, [string]$DataDir) {
     Start-Process (Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\$Alias") -ArgumentList "--user-data-dir=`"$DataDir`""
 }
 
+function Start-MainApp {
+    $family = (Get-AppxPackage -Name Claude | Select-Object -Last 1).PackageFamilyName
+    if (-not $family) { throw 'The main Claude Desktop app is not installed.' }
+    Start-Process explorer.exe "shell:AppsFolder\$family!Claude"
+}
+
 function Get-RunningProcesses([string]$AppDir) {
     $prefix = $AppDir.TrimEnd('\') + '\'
     Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) }

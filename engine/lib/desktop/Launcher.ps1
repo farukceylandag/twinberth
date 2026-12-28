@@ -1,4 +1,4 @@
-function Get-UpdateDecision($MainVersion, $CopyVersion, [bool]$Running) {
+﻿function Get-UpdateDecision($MainVersion, $CopyVersion, [bool]$Running) {
     if ($MainVersion -and $CopyVersion -and -not $Running -and [version]$MainVersion -gt [version]$CopyVersion) { 'ask' } else { 'start' }
 }
 
@@ -15,13 +15,18 @@ function Start-Instance([string]$Id) {
         try { $result = Update-Instance $Id } catch { $result = New-Result 'failed' $_.Exception.Message }
         if (-not $result.ok) { Show-Message "The update did not happen: $($result.message)" $state.displayName }
     }
-    Get-ChildItem env: | Where-Object Name -like 'ANTHROPIC_*' | ForEach-Object { Remove-Item "env:$($_.Name)" }
+    Clear-AnthropicVariables
     $blocked = @((Initialize-ConfigDirectory $state).blocked)
     if ($blocked.Count) { Write-Warning "Not shared, a different folder is in the way: $($blocked -join ', ')" }
     $env:CLAUDE_CONFIG_DIR = $state.configDir
     # The launcher window is hidden: without a box, a failed start looks like nothing happened.
     try { Start-InstanceAlias $state.alias (Get-InstanceDataDir $state.packageName $state.publisher) }
     catch { Show-Message "The app could not be started: $($_.Exception.Message) Try Repair in Twinberth, then restart Windows." $state.displayName }
+}
+
+# 'main' is the regular Claude Desktop: it is started as it is, with nothing prepared.
+function Open-App([string]$Id) {
+    if ($Id -ceq 'main') { Start-MainApp } else { $null = Start-Instance $Id }
 }
 
 function Get-LauncherPath([string]$Id) { Join-Path (Split-Path (Get-StatePath $Id)) 'launch.ps1' }

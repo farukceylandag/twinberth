@@ -4,6 +4,14 @@
 
 Run more than one Claude Desktop app on Windows, side by side, each signed in to its own account.
 
+[![Release](https://img.shields.io/github/v/release/farukceylandag/twinberth?include_prereleases)](https://github.com/farukceylandag/twinberth/releases)
+[![Tests](https://github.com/farukceylandag/twinberth/actions/workflows/tests.yml/badge.svg)](https://github.com/farukceylandag/twinberth/actions/workflows/tests.yml)
+[![License](https://img.shields.io/github/license/farukceylandag/twinberth)](LICENSE)
+
+**[Download for Windows x64](https://github.com/farukceylandag/twinberth/releases)**
+
+<p align="center"><img src="docs/images/window.png" alt="The Twinberth window with an app called Studio" width="720"></p>
+
 > **Experimental.** Creating, repairing and signing in have been tried on one PC only. Do not use it on data you cannot afford to lose. See
 > [what has been verified](docs/proofs.md).
 
@@ -24,7 +32,8 @@ For every instance you choose, separately for chat history and for rules and plu
 | `main` | the same as your main `~/.claude` folder |
 | another instance | the same as that instance |
 
-Sign-in is never shared, and Twinberth never reads, copies or moves sign-in tokens or credential files.
+Sign-in is never shared, and Twinberth never reads, copies or moves sign-in tokens or credential files. To show
+which Claude Code account an app uses, it asks Claude Code (`claude auth status`); it does not store the answer.
 
 One exception you choose yourself: `-Mcp` copies the named MCP server entries from `~/.claude.json` as they
 are, **including any keys or tokens written inside them**. Without `-Mcp` nothing is copied.
@@ -54,7 +63,11 @@ minutes. Then open it and sign in with your other account.
 
 ### 2. Change it later
 
-**Edit** changes the icon, the color and the terminal command. The desktop, Start menu and tray icons follow.
+**Edit** changes the name, the icon, the color and the terminal command. The desktop, Start menu and tray icons
+follow.
+
+**Connect Account** signs Claude Code in for that app in your browser and opens the app, where you sign in with
+the same account. If that account is also connected elsewhere, the app's page says so and **Open** asks first.
 
 <p align="center"><img src="docs/images/edit.gif" alt="Changing the color of an app in the Edit window" width="720"></p>
 
@@ -80,9 +93,11 @@ ended, is also kept in `%USERPROFILE%\.twinberth\engine.log`; include it when yo
 | `check` | reports whether this PC can run an instance |
 | `create` | builds and registers a new instance |
 | `list` | shows instances, their health and whether an update is waiting |
-| `open` | starts an instance, offering an update first when the main app is newer |
-| `edit` | sets `-Color` and `-Command` (no `-Command` removes it); `-IconDataFile` sets a picture (a base64 text file), `-OriginalIcon` the original one |
+| `open` | starts an instance, offering an update first when the main app is newer; `-Id main` starts your regular app |
+| `edit` | sets `-Name`, `-Color` and `-Command` (no `-Command` removes it); `-IconDataFile` sets a picture (a base64 text file), `-OriginalIcon` the original one |
 | `update` | rebuilds an instance after the main app has updated |
+| `account` | reports the Claude Code account of `-Id` (`main` for your regular app) and where else it is used |
+| `connect` | signs Claude Code in for `-Id` in your browser; for an extra app it also opens it |
 | `repair` | rebuilds an instance and restores its shortcuts and command |
 | `remove` | unregisters an instance. **This deletes the app data of that instance.** |
 | `adopt` | takes over an instance that was built by hand |

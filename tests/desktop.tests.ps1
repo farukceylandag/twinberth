@@ -156,3 +156,15 @@ Test-That 'each instance starts with a data folder of its own' {
     Assert-Equal $true ($script:started[0] -like "*\Packages\$(Get-PackageFamily 'Twinberth.Work' 'CN=Twinberth-Work')\LocalCache\Roaming\Claude")
     Clear-Env
 }
+
+Test-That 'the main app can be opened too, and never through an instance launcher' {
+    . $script:Fakes
+    $script:main = 0; $script:opened = 0
+    function Start-MainApp { $script:main++ }
+    function Start-InstanceAlias($Alias, $DataDir) { $script:opened++ }
+    $null = New-Work
+    Open-App 'main'
+    Open-App 'Work'
+    Assert-Equal '1|1' "$($script:main)|$($script:opened)"
+    Clear-Env
+}

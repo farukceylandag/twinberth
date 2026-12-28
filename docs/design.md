@@ -9,6 +9,8 @@ installed app and without ever handling credentials.
 - Never read, copy or move sign-in tokens or credential files. MCP server entries are copied only when named.
 - Never delete what the tool did not create. In an adopted folder only the app's own items are removed, so files placed inside them go with them. Never force-close an app. Never ask for admin rights.
 - No telemetry.
+- The Claude Code account of an app is asked of Claude Code itself (`claude auth status`). Its email address is
+  shown in the window and never stored or logged. The account of the desktop app is not read at all.
 
 ## How an instance is built
 1. Copy the installed app into a staging folder, without the signature files.
@@ -18,6 +20,10 @@ installed app and without ever handling credentials.
 3. Move the staging folder into place and register it as a developer-mode package.
 4. Add shortcuts that start a small launcher. The launcher offers an update when the main app is newer,
    sets the instance's Claude Code folder and starts the app.
+
+Each instance is started with `--user-data-dir` set to its package's real profile folder, under `LocalCache`,
+and its `claude://` entry passes the same. Without it every package sees the same virtual `%APPDATA%\Claude`
+path, and Claude Desktop takes a second instance for one already running.
 
 ## Safety
 - State is written before the first side effect, so an interrupted create is visible and removable.
@@ -47,8 +53,7 @@ installed app and without ever handling credentials.
 - **Windows calls are isolated** in `engine/lib/windows/`, so tests never register or unregister anything.
 
 ## Not planned for the first version
-macOS and Linux, switching accounts inside one window, merging the desktop apps' chat lists, renaming an
-existing instance.
+macOS and Linux, switching accounts inside one window, merging the desktop apps' chat lists.
 
 ## Interface
 Plain HTML, CSS and ES modules in a Tauri window. The shell accepts a fixed set of requests and hands them to

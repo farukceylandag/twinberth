@@ -1,5 +1,5 @@
-﻿function Set-IconColor([string]$AssetsDir, [int]$Degrees) {
-    if (-not ($Degrees % 360) -or -not (Test-Path -LiteralPath $AssetsDir)) { return }
+# Turns every hue by the same angle and keeps the brightness.
+function Get-HueMatrix([int]$Degrees) {
     Add-Type -AssemblyName System.Drawing
     $radians = $Degrees * [Math]::PI / 180
     $cos = [Math]::Cos($radians); $k = (1 - $cos) / 3; $s = [Math]::Sin($radians) * [Math]::Sqrt(1 / 3)
@@ -7,8 +7,14 @@
     $matrix.Matrix00 = $cos + $k; $matrix.Matrix01 = $k + $s; $matrix.Matrix02 = $k - $s
     $matrix.Matrix10 = $k - $s; $matrix.Matrix11 = $cos + $k; $matrix.Matrix12 = $k + $s
     $matrix.Matrix20 = $k + $s; $matrix.Matrix21 = $k - $s; $matrix.Matrix22 = $cos + $k
+    $matrix
+}
+
+function Set-IconColor([string]$AssetsDir, [int]$Degrees) {
+    if (-not ($Degrees % 360) -or -not (Test-Path -LiteralPath $AssetsDir)) { return }
+    Add-Type -AssemblyName System.Drawing
     $attributes = New-Object Drawing.Imaging.ImageAttributes
-    $attributes.SetColorMatrix($matrix)
+    $attributes.SetColorMatrix((Get-HueMatrix $Degrees))
     foreach ($file in [IO.Directory]::GetFiles($AssetsDir, '*.png')) {
         $stream = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($file))
         $image = [Drawing.Image]::FromStream($stream)
@@ -109,14 +115,52 @@ function Save-TintIcon($State) {
     if ($logo) { Save-Ico (Get-TintIconPath $State.id) ([IO.File]::ReadAllBytes($logo.FullName)) }
 }
 
-# The tray shows its own black and white glyph, which cannot tell instances apart.
+# Claude's orange, turned the way the app icon is turned.
+function Get-TintColor([int]$Degrees) {
+    $m = Get-HueMatrix $Degrees
+    $r = 217; $g = 119; $b = 87
+    $channel = { param($value) [int][Math]::Max(0, [Math]::Min(255, $value)) }
+    [Drawing.Color]::FromArgb(
+        (& $channel ($r * $m.Matrix00 + $g * $m.Matrix10 + $b * $m.Matrix20)),
+        (& $channel ($r * $m.Matrix01 + $g * $m.Matrix11 + $b * $m.Matrix21)),
+        (& $channel ($r * $m.Matrix02 + $g * $m.Matrix12 + $b * $m.Matrix22)))
+}
+
+# The largest picture of an ICO with every visible pixel in one colour: the shape and its edges stay.
+function Get-PaintedIcon([string]$Path, $Color) {
+    Add-Type -AssemblyName PresentationCore
+    $stream = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($Path))
+    $decoder = New-Object Windows.Media.Imaging.IconBitmapDecoder($stream, 'PreservePixelFormat', 'OnLoad')
+    $frame = $decoder.Frames | Sort-Object PixelWidth, { $_.Format.BitsPerPixel } | Select-Object -Last 1
+    $image = New-Object Windows.Media.Imaging.FormatConvertedBitmap($frame, [Windows.Media.PixelFormats]::Bgra32, $null, 0)
+    $stride = 4 * $image.PixelWidth
+    $pixels = New-Object byte[] ($stride * $image.PixelHeight)
+    $image.CopyPixels($pixels, $stride, 0)
+    for ($i = 0; $i -lt $pixels.Length; $i += 4) { $pixels[$i] = $Color.B; $pixels[$i + 1] = $Color.G; $pixels[$i + 2] = $Color.R }
+    $painted = [Windows.Media.Imaging.BitmapSource]::Create($image.PixelWidth, $image.PixelHeight, 96, 96,
+        [Windows.Media.PixelFormats]::Bgra32, $null, $pixels, $stride)
+    $encoder = New-Object Windows.Media.Imaging.PngBitmapEncoder
+    $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($painted))
+    $result = New-Object IO.MemoryStream
+    $encoder.Save($result)
+    , $result.ToArray()
+    $result.Dispose(); $stream.Dispose()
+}
+
+# The tray shows the app's own mark without a tile, so only its colour tells instances apart.
+# A chosen picture replaces the mark.
 function Set-TrayIcon([string]$AppDir, $State) {
-    if (-not (Test-Path -LiteralPath (Get-CustomIconPath $State.id)) -and -not ([int]("0" + $State.color) % 360)) { return }
-    $logo = Get-AppLogo (Join-Path $AppDir 'assets')
-    if (-not $logo) { return }
+    $custom = Test-Path -LiteralPath (Get-CustomIconPath $State.id)
+    $degrees = [int]("0" + $State.color) % 360
+    if (-not $custom -and -not $degrees) { return }
     foreach ($name in 'Tray-Win32.ico', 'Tray-Win32-Dark.ico') {
         $file = Join-Path $AppDir "app\resources\$name"
-        if (Test-Path -LiteralPath $file) { Save-Ico $file ([IO.File]::ReadAllBytes($logo.FullName)) }
+        if (-not (Test-Path -LiteralPath $file)) { continue }
+        if ($custom) {
+            $logo = Get-AppLogo (Join-Path $AppDir 'assets')
+            if ($logo) { Save-Ico $file ([IO.File]::ReadAllBytes($logo.FullName)) }
+        }
+        else { Save-Ico $file (Get-PaintedIcon $file (Get-TintColor $degrees)) }
     }
 }
 

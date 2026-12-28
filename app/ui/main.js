@@ -15,6 +15,12 @@ const editForm = editDialog.querySelector('form');
 let edited = null;
 let instances = [];
 let check = null;
+// Claude Code account per app id, read when its page is first shown. An old answer stays on screen while
+// it is read again, and one app is never asked about twice at once.
+const accounts = new Map();
+const reading = new Map();
+let asked = new Set();
+const sameDialog = $('#same-account');
 // The page and an unfinished form come back after a reload.
 let selected = localStorage.getItem('selected');
 const draftKey = 'create-draft';
@@ -141,6 +147,7 @@ function askEdit(instance) {
   changeIcon.reset(null);
   $('#edit-title').textContent = text.editTitle(instance.displayName);
   $('#edit-error').textContent = '';
+  editForm.elements.name.value = instance.displayName;
   editForm.elements.command.value = instance.command;
   const color = editDialog.querySelector(`input[name="color"][value="${Number(instance.color)}"]`);
   if (color) color.checked = true;
@@ -151,13 +158,18 @@ function askEdit(instance) {
 editForm.addEventListener('submit', async (event) => {
   event.preventDefault();
   const command = editForm.elements.command.value.trim();
+  const name = editForm.elements.name.value.trim();
+  if (!name) {
+    $('#edit-error').textContent = text.errors.bad_name;
+    return;
+  }
   const color = Number(editForm.querySelector('input[name="color"]:checked')?.value ?? edited.color);
   if (command && !commandPattern.test(command)) {
     $('#edit-error').textContent = text.errors.command_taken;
     return;
   }
   const picture = changeIcon.picture(color);
-  const request = { action: 'edit', id: edited.id, color, command };
+  const request = { action: 'edit', id: edited.id, name, color, command };
   if (picture !== null) request.iconData = picture && iconData(picture);
   editDialog.close();
   const result = await run(request);
@@ -168,8 +180,34 @@ editForm.addEventListener('submit', async (event) => {
 });
 editDialog.querySelector('[value="cancel"]').addEventListener('click', () => editDialog.close());
 
-const pageActions = { run: (action, instance) => run({ action, id: instance.id }), remove: askRemove, edit: askEdit };
+// A warning only: the same account in two apps is allowed.
+async function openApp(instance) {
+  if (!accounts.has(instance.id)) await reading.get(instance.id);
+  const account = accounts.get(instance.id);
+  if (!account?.alsoIn?.length) return run({ action: 'open', id: instance.id });
+  sameDialog.querySelector('p').textContent = text.alsoIn(account.alsoIn);
+  sameDialog.returnValue = '';
+  sameDialog.onclose = () => sameDialog.returnValue === 'confirm' && run({ action: 'open', id: instance.id });
+  sameDialog.showModal();
+}
 
+const pageActions = {
+  run: (action, instance) => run({ action, id: instance.id }),
+  open: openApp,
+  remove: askRemove,
+  edit: askEdit,
+};
+
+function readAccount(id) {
+  if (reading.has(id) || asked.has(id)) return;
+  asked.add(id);
+  const answer = engine({ action: 'account', id }).then((result) => {
+    reading.delete(id);
+    accounts.set(id, (result.ok && result.data) || { unknown: true });
+    draw();
+  });
+  reading.set(id, answer);
+}
 function select(id) {
   selected = id;
   localStorage.setItem('selected', id ?? '');
@@ -181,8 +219,14 @@ function draw() {
   const instance = instances.find((i) => i.id === selected);
   const allowed = Boolean(check) && canCreate(check);
   let page;
-  if (instance) page = instancePage(instance, sourceName, pageActions, check);
-  else if (selected === mainId && check) page = mainPage(check);
+  if (instance) page = instancePage(instance, sourceName, pageActions, check, accounts.get(instance.id));
+  else if (selected === mainId && check)
+    page = mainPage(
+      check,
+      accounts.get(mainId),
+      () => run({ action: 'connect', id: mainId }),
+      () => run({ action: 'open', id: mainId }),
+    );
   else page = welcomePage(allowed, openCreate);
   $('#page').replaceChildren(...page);
   // Labels of the fixed markup that name a product get its picture too.
@@ -190,6 +234,7 @@ function draw() {
     node.replaceChildren(named(text[node.dataset.brandText], check?.[node.dataset.brand]));
   }
   $('#new').disabled = !allowed;
+  if (check?.claudeCli && (instance?.health === 'ok' || selected === mainId)) readAccount(selected);
 }
 
 let looks = 0;
@@ -201,6 +246,7 @@ async function refresh() {
   if (!list.ok) toast(explain(list), true);
   check = checked.ok ? checked.data : null;
   instances = list.data ?? [];
+  asked = new Set();
   if (selected !== mainId && !instances.some((i) => i.id === selected)) selected = instances[0]?.id ?? null;
 
   $('#checks').replaceChildren(...(check ? failedChecks(check).map(notice) : []));
@@ -250,7 +296,19 @@ $('#new').addEventListener('click', openCreate);
 $('#refresh').addEventListener('click', async () => {
   if (await refresh()) toast(text.refreshed);
 });
-$('#news-list').append(...text.changes.map((line) => element('li', { textContent: line })));
+$('#news-list').append(
+  ...text.changes.map(([kind, line]) =>
+    element(
+      'li',
+      {},
+      element('span', {
+        className: `badge ${kind === 'fix' ? 'badge-subtle-warning' : 'badge-subtle-success'} me-2`,
+        textContent: text.changeKinds[kind],
+      }),
+      line,
+    ),
+  ),
+);
 $('#releases').addEventListener('click', () => $('#news').showModal());
 $('#all-releases').addEventListener('click', async () => {
   const result = await engine({ action: 'releases' });

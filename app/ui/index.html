@@ -115,10 +115,27 @@
       </form>
     </dialog>
 
+    <dialog id="same-account" aria-labelledby="same-title">
+      <form method="dialog" class="card">
+        <div class="card-body flex flex-col gap-3">
+          <h2 id="same-title" class="card-title" data-text="sameAccountTitle"></h2>
+          <p class="card-text"></p>
+          <div class="flex justify-end gap-2">
+            <button value="cancel" class="btn btn-subtle-neutral" data-text="cancel"></button>
+            <button value="confirm" class="btn btn-primary" data-text="openAnyway"></button>
+          </div>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="edit" aria-labelledby="edit-title">
       <form method="dialog" novalidate class="card">
         <div class="card-body flex flex-col gap-3">
           <h2 id="edit-title" class="card-title"></h2>
+          <label class="form-field"
+            ><span class="form-label" data-text="nameLabel"></span>
+            <input class="form-control" name="name" maxlength="64" autocomplete="off" required />
+          </label>
           <fieldset>
             <legend class="form-label" data-text="iconLabel"></legend>
             <div id="change-picker"></div>

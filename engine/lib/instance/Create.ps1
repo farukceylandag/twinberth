@@ -36,7 +36,8 @@ function Test-CreateRequest($Options, [string]$Id, $Source) {
         $missing = @($wanted | Where-Object { $known -cnotcontains $_ })
         if ($missing.Count) { return New-Result 'bad_mcp' 'Unknown MCP server.' $missing }
     }
-    if ((Test-Path -LiteralPath (Split-Path (Get-StatePath $Id))) -or (Get-InstancePackage (Get-PackageName $Id))) {
+    # 'main' stands for the regular Claude Desktop everywhere an id is asked for.
+    if ($Id -eq 'main' -or (Test-Path -LiteralPath (Split-Path (Get-StatePath $Id))) -or (Get-InstancePackage (Get-PackageName $Id))) {
         return New-Result 'name_taken' "An instance called '$Id' already exists."
     }
     if ($Options.command -and -not (Test-CommandNameFree $Options.command)) {

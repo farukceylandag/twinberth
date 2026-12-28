@@ -25,12 +25,20 @@ pub enum Request {
     /// No `iconData` keeps the picture, an empty one brings the original icon back.
     Edit {
         id: String,
+        name: String,
         command: String,
         color: u16,
         #[serde(default)]
         icon_data: Option<String>,
     },
     Releases,
+    /// The Claude Code account of one app; `main` is the regular Claude Desktop.
+    Account {
+        id: String,
+    },
+    Connect {
+        id: String,
+    },
     Open {
         id: String,
     },
@@ -49,7 +57,10 @@ pub enum Request {
 impl Request {
     pub fn changes_something(&self) -> bool {
         // Open can rebuild the app first, when the person accepts the offered update.
-        !matches!(self, Request::Check | Request::List | Request::Releases)
+        !matches!(
+            self,
+            Request::Check | Request::List | Request::Releases | Request::Account { .. }
+        )
     }
 
     /// The picture travels in a file: it is far longer than a command line may be.
@@ -96,16 +107,20 @@ impl Request {
                 }
                 args
             }
+            Request::Account { id } => with_id("account", id),
+            Request::Connect { id } => with_id("connect", id),
             Request::Open { id } => with_id("open", id),
             Request::Update { id } => with_id("update", id),
             Request::Repair { id } => with_id("repair", id),
             Request::Edit {
                 id,
+                name,
                 command,
                 color,
                 icon_data,
             } => {
                 let mut args = with_id("edit", id);
+                args.push(format!("-Name:{name}"));
                 args.push(format!("-Color:{color}"));
                 if !command.is_empty() {
                     args.push(format!("-Command:{command}"));
@@ -226,9 +241,13 @@ mod tests {
 
     #[test]
     fn a_picture_never_goes_on_the_command_line() {
-        let request: Request = serde_json::from_str(r#"{"action":"edit","id":"Work","command":"","color":0,"iconData":"aGk="}"#)
-            .expect("a valid request");
-        assert_eq!(request.arguments(), ["-Action", "edit", "-Id:Work", "-Color:0"]);
+        let request: Request =
+            serde_json::from_str(r#"{"action":"edit","id":"Work","name":"Office","command":"","color":0,"iconData":"aGk="}"#)
+                .expect("a valid request");
+        assert_eq!(
+            request.arguments(),
+            ["-Action", "edit", "-Id:Work", "-Name:Office", "-Color:0"]
+        );
         assert_eq!(request.icon_data(), "aGk=");
         assert!(request.changes_something());
     }
@@ -236,18 +255,29 @@ mod tests {
     #[test]
     fn an_edit_says_whether_the_picture_stays() {
         assert_eq!(
-            arguments(r#"{"action":"edit","id":"Work","command":"work","color":200}"#),
-            ["-Action", "edit", "-Id:Work", "-Color:200", "-Command:work"]
+            arguments(r#"{"action":"edit","id":"Work","name":"Office","command":"work","color":200}"#),
+            ["-Action", "edit", "-Id:Work", "-Name:Office", "-Color:200", "-Command:work"]
         );
         assert_eq!(
-            arguments(r#"{"action":"edit","id":"Work","command":"","color":0,"iconData":""}"#),
-            ["-Action", "edit", "-Id:Work", "-Color:0", "-OriginalIcon"]
+            arguments(r#"{"action":"edit","id":"Work","name":"Office","command":"","color":0,"iconData":""}"#),
+            ["-Action", "edit", "-Id:Work", "-Name:Office", "-Color:0", "-OriginalIcon"]
         );
     }
 
     #[test]
     fn the_releases_page_is_not_an_engine_request() {
         assert!(!serde_json::from_str::<Request>(r#"{"action":"releases"}"#)
+            .expect("a valid request")
+            .changes_something());
+    }
+
+    #[test]
+    fn looking_at_an_account_changes_nothing() {
+        assert_eq!(
+            arguments(r#"{"action":"account","id":"main"}"#),
+            ["-Action", "account", "-Id:main"]
+        );
+        assert!(!serde_json::from_str::<Request>(r#"{"action":"account","id":"main"}"#)
             .expect("a valid request")
             .changes_something());
     }

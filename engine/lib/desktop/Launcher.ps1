@@ -1,4 +1,4 @@
-function Get-UpdateDecision($MainVersion, $CopyVersion, [bool]$Running) {
+﻿function Get-UpdateDecision($MainVersion, $CopyVersion, [bool]$Running) {
     if ($MainVersion -and $CopyVersion -and -not $Running -and [version]$MainVersion -gt [version]$CopyVersion) { 'ask' } else { 'start' }
 }
 
@@ -15,7 +15,7 @@ function Start-Instance([string]$Id) {
         try { $result = Update-Instance $Id } catch { $result = New-Result 'failed' $_.Exception.Message }
         if (-not $result.ok) { Show-Message "The update did not happen: $($result.message)" $state.displayName }
     }
-    Get-ChildItem env: | Where-Object Name -like 'ANTHROPIC_*' | ForEach-Object { Remove-Item "env:$($_.Name)" }
+    Clear-AnthropicVariables
     $blocked = @((Initialize-ConfigDirectory $state).blocked)
     if ($blocked.Count) { Write-Warning "Not shared, a different folder is in the way: $($blocked -join ', ')" }
     $env:CLAUDE_CONFIG_DIR = $state.configDir

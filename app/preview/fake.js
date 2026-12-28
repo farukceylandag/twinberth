@@ -3,7 +3,7 @@
 // `?plain` draws a neutral stand-in instead of the local app's pictures, for images that get published.
 if (location.search.includes('plain')) {
   const square =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="22" fill="#d97757"/><g fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"><rect x="22" y="26" width="52" height="36" rx="5"/><path d="M38 72h20M48 62v10"/></g></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="200 184 224 224"><rect x="200" y="184" width="224" height="224" rx="56" fill="#d97757"/><g fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"><circle cx="312" cy="238" r="20"/><path d="M312 258v108M276 286h72M248 318c4 30 30 48 64 48s60-18 64-48"/></g></svg>';
   Object.assign(pictures, { icon: `data:image/svg+xml,${encodeURIComponent(square)}`, codeIcon: '', chatIcon: '' });
 }
 const tile = (turn) =>
@@ -63,12 +63,20 @@ const actions = {
       shareRulesWith: r.shareRulesWith,
     }),
   update: (r) => change(r.id, () => ({ needsUpdate: false, version })),
+  account: (r) => ({ loggedIn: r.id !== 'main', email: 'you@example.com', alsoIn: r.id === 'Side' ? ['Claude Work'] : [] }),
+  connect: () => {},
   repair: (r) => change(r.id, () => ({ health: 'ok', needsUpdate: false, version })),
   edit: (r) =>
     change(r.id, (app) => {
       const customIcon = r.iconData === undefined ? app.customIcon : Boolean(r.iconData);
       const redrawn = r.iconData !== undefined || (!customIcon && String(r.color) !== app.color);
-      return { color: String(r.color), command: r.command, customIcon, icon: redrawn ? picture(r.iconData, r.color) : app.icon };
+      return {
+        displayName: r.name,
+        color: String(r.color),
+        command: r.command,
+        customIcon,
+        icon: redrawn ? picture(r.iconData, r.color) : app.icon,
+      };
     }),
   remove: (r) => (apps = apps.filter((app) => app.id !== r.id)),
   releases: () => window.open('https://github.com/farukceylandag/twinberth/releases', '_blank', 'noopener'),
@@ -78,9 +86,9 @@ window.__TAURI__ = {
   core: {
     invoke: async (_, { request }) => {
       if (!['check', 'list', 'releases'].includes(request.action)) await new Promise((done) => setTimeout(done, 1500));
-      actions[request.action]?.(request);
+      const answer = actions[request.action]?.(request);
       sessionStorage.setItem('fake-apps', JSON.stringify(apps));
-      return { ok: true, code: 'ok', message: '', data: { check, list: apps }[request.action] ?? null };
+      return { ok: true, code: 'ok', message: '', data: { check, list: apps, account: answer }[request.action] ?? null };
     },
   },
 };

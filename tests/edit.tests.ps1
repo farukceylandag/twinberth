@@ -65,13 +65,29 @@ Test-That 'the tray, the shortcut and the desktop follow a new colour' {
     New-Png (Join-Path $script:source $script:Asset) 96 'Red'
     $tray = Join-Path $script:source 'app\resources\Tray-Win32.ico'
     [IO.Directory]::CreateDirectory((Split-Path $tray)) | Out-Null
-    [IO.File]::WriteAllText($tray, 'original')
+    # Like the real one: a white mark on a transparent ground.
+    Add-Type -AssemblyName System.Drawing
+    $mark = New-Object Drawing.Bitmap 32, 32
+    foreach ($x in 12..19) { foreach ($y in 12..19) { $mark.SetPixel($x, $y, [Drawing.Color]::White) } }
+    $png = New-Object IO.MemoryStream; $mark.Save($png, [Drawing.Imaging.ImageFormat]::Png); $mark.Dispose()
+    Save-Ico $tray $png.ToArray()
+    $original = [Convert]::ToBase64String([IO.File]::ReadAllBytes($tray))
     $null = New-Work
     $copy = Join-Path (Get-State 'Work').appDir 'app\resources\Tray-Win32.ico'
-    Assert-Equal 'original' ([IO.File]::ReadAllText($copy))
+    Assert-Equal $original ([Convert]::ToBase64String([IO.File]::ReadAllBytes($copy)))
     $script:iconsRefreshed = $false
     Assert-Equal 'ok' (Edit-Instance 'Work' @{ color = '120'; command = 'twinberth-test-work' }).code
     Assert-Equal 8 ([BitConverter]::ToUInt16([IO.File]::ReadAllBytes($copy), 4))
+    # .NET Framework's Icon class misreads PNG pictures inside an ICO, so Windows' own decoder is asked.
+    Add-Type -AssemblyName PresentationCore
+    $stream = New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($copy))
+    $frame = (New-Object Windows.Media.Imaging.IconBitmapDecoder($stream, 'PreservePixelFormat', 'OnLoad')).Frames | Where-Object PixelWidth -eq 32 | Select-Object -First 1
+    $image = New-Object Windows.Media.Imaging.FormatConvertedBitmap($frame, [Windows.Media.PixelFormats]::Bgra32, $null, 0)
+    $pixels = New-Object byte[] 4096; $image.CopyPixels($pixels, 128, 0)
+    Assert-Equal 0 $pixels[135]   # alpha of the pixel at 1,1
+    $blue, $green, $red, $alpha = $pixels[2112..2115]   # the pixel at 16,16
+    # Claude's orange turned by 120 degrees is green.
+    Assert-Equal $true ($alpha -eq 255 -and $green -gt $red -and $green -gt $blue)
     Assert-Equal $true (Test-Path (Get-WorkFile 'tint.ico'))
     Assert-Equal $true $script:iconsRefreshed
     Clear-Env
@@ -119,5 +135,37 @@ Test-That 'a refused retry still remembers the cut-off change' {
     $script:running = $true
     Assert-Equal 'running' (Edit-Instance 'Work' @{ color = '120'; command = 'twinberth-test-work' }).code
     Assert-Equal $true ([bool](Get-State 'Work').lookPending)
+    Clear-Env
+}
+
+Test-That 'a rename moves the shortcuts and reaches the app' {
+    . $script:Fakes
+    $null = New-Work
+    $old = @(Get-ShortcutPaths (Get-State 'Work'))
+    Assert-Equal 'ok' (Edit-Instance 'Work' @{ name = 'Office'; color = '0'; command = 'twinberth-test-work' }).code
+    Assert-Equal 'Office' (Get-State 'Work').displayName
+    foreach ($path in $old) { Assert-Equal $false (Test-Path -LiteralPath $path) }
+    foreach ($path in @(Get-ShortcutPaths (Get-State 'Work'))) { Assert-Equal $true (Test-Path -LiteralPath $path) }
+    Assert-Equal $true ($script:registry['Twinberth.Work'].Text -match 'Office')
+    Clear-Env
+}
+Test-That 'a rename that cannot happen leaves the old name' {
+    . $script:Fakes
+    $null = New-Work
+    $null = New-Instance @{ name = 'Home'; command = 'twinberth-test-home' }
+    Assert-Equal 'name_taken' (Edit-Instance 'Work' @{ name = 'Home'; color = '0'; command = 'twinberth-test-work' }).code
+    $script:running = $true
+    Assert-Equal 'running' (Edit-Instance 'Work' @{ name = 'Office'; color = '0'; command = 'twinberth-test-work' }).code
+    Assert-Equal 'Work' (Get-State 'Work').displayName
+    foreach ($path in @(Get-ShortcutPaths (Get-State 'Work'))) { Assert-Equal $true (Test-Path -LiteralPath $path) }
+    Clear-Env
+}
+
+Test-That 'a rebuild that throws leaves the old name' {
+    . $script:Fakes
+    $null = New-Work
+    function Update-InstanceFiles($Id, $Force) { throw 'disk full' }
+    try { $null = Edit-Instance 'Work' @{ name = 'Office'; color = '0'; command = 'twinberth-test-work' } } catch { }
+    Assert-Equal 'Work' (Get-State 'Work').displayName
     Clear-Env
 }

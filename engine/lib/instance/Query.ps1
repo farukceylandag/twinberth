@@ -8,9 +8,12 @@
         @{
             id = $state.id; displayName = $state.displayName; version = $state.sourceVersion; health = $health; configDir = $state.configDir
             needsUpdate = [bool]($source -and [version]$source.version -gt [version]$state.sourceVersion)
+            command = [string]$state.command; color = [string]$state.color; adopted = [bool]$state.adopted
+            shareHistoryWith = [string]$state.shareHistoryWith; shareRulesWith = [string]$state.shareRulesWith
         }
     }
-    foreach ($id in @(Get-DamagedIds)) { @{ id = $id; displayName = $id; version = ''; health = 'damaged'; configDir = ''; needsUpdate = $false } }
+    foreach ($id in @(Get-DamagedIds)) { @{ id = $id; displayName = $id; version = ''; health = 'damaged'; configDir = ''; needsUpdate = $false
+        command = ''; color = ''; adopted = $false; shareHistoryWith = ''; shareRulesWith = '' } }
 }
 
 function Get-CheckResult {

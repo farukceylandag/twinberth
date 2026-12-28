@@ -58,6 +58,16 @@ Test-That 'list reports health and pending updates' {
     Assert-Equal 'ok,unregistered,files_missing' (($list | ForEach-Object { $_.health }) -join ',')
     Assert-Equal 'True,False,False' (($list | ForEach-Object { $_.needsUpdate }) -join ',')
 }
+Test-That 'open is an action that needs a known instance' {
+    Assert-Equal 'not_found' (Invoke-Engine @('open', '-Id', 'Nope')).json.code
+    Assert-Equal 'bad_arguments' (Invoke-Engine @('open', '-Id', '..\x')).json.code
+}
+Test-That 'list tells what the app shows about each instance' {
+    . $script:CliFakes
+    Save-State @{ id = 'A'; displayName = 'A'; packageName = 'Claude2'; appDir = $script:app; sourceVersion = '9.0.0.0'; configDir = 'c'; command = 'aa'; color = '200'; shareHistoryWith = 'main'; shareRulesWith = ''; adopted = $true }
+    $a = @(Get-InstanceList)[0]
+    Assert-Equal 'aa|200|main||True' "$($a.command)|$($a.color)|$($a.shareHistoryWith)|$($a.shareRulesWith)|$($a.adopted)"
+}
 Test-That 'a second operation on a locked instance reports busy' {
     $held = Join-Path $env:TWINBERTH_HOME 'held'
     $holder = [PowerShell]::Create().AddScript("`$m = New-Object Threading.Mutex(`$false, 'Local\twinberth'); `$null = `$m.WaitOne(0); [IO.File]::WriteAllText('$held', ''); Start-Sleep -Seconds 4; `$m.ReleaseMutex()")

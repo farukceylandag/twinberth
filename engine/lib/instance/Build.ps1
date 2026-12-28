@@ -17,6 +17,13 @@ function Copy-Engine {
     if (Test-Path -LiteralPath $entry) { Copy-Item -LiteralPath $entry -Destination $destination -Force }
 }
 
+# Windows registers a changed developer mode package only under a higher version than the registered one.
+function Get-NextVersion([string]$Version, [string]$Registered) {
+    if ([version]$Version -gt [version]$Registered) { return $Version }
+    $last = [version]$Registered
+    "$($last.Major).$($last.Minor).$($last.Build).$($last.Revision + 1)"
+}
+
 # Builds a ready-to-register copy in $Staging. Returns $null, or the unknown manifest items.
 function New-StagedCopy($State, $Source, [string]$Staging) {
     Remove-TreeSafe $Staging
@@ -27,6 +34,9 @@ function New-StagedCopy($State, $Source, [string]$Staging) {
     $xml.Load($manifest)
     $unknown = @(Get-UnknownManifestItems $xml)
     if ($unknown.Count) { Remove-TreeSafe $Staging; return $unknown }
-    (ConvertTo-InstanceManifest $xml $State.packageName $State.publisher $State.displayName $State.alias).Save($manifest)
+    $xml = ConvertTo-InstanceManifest $xml $State.packageName $State.publisher $State.displayName $State.alias
+    $registered = Get-InstancePackage $State.packageName
+    if ($registered) { $xml.Package.Identity.Version = Get-NextVersion $xml.Package.Identity.Version "$($registered.Version)" }
+    $xml.Save($manifest)
     Set-IconColor (Join-Path $Staging 'assets') ([int]("0" + $State.color))
 }

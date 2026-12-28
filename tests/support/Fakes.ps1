@@ -13,14 +13,21 @@ $script:Fakes = {
     function Test-DeveloperMode { $true }
     function Get-FreeDiskGb($Path) { 50 }
     function Get-RunningProcesses($AppDir) { if ($script:running) { 'process' } }
-    function Get-InstancePackage($PackageName) { }
+    $script:registry = @{}
+    function Get-InstancePackage($PackageName) { if ($script:registry[$PackageName]) { @{ Version = $script:registry[$PackageName].Version } } }
     function Register-Instance($ManifestPath) {
-        $name = ([xml](Get-Content -LiteralPath $ManifestPath -Raw)).Package.Identity.Name
+        $text = Get-Content -LiteralPath $ManifestPath -Raw
+        $identity = ([xml]$text).Package.Identity
+        $name = $identity.Name
         $script:calls += "register $name"
         if ($script:failRegister -gt 0) { $script:failRegister--; throw 'boom' }
+        # Windows refuses a developer mode package whose manifest changed without a higher version.
+        $known = $script:registry[$name]
+        if ($known -and $known.Text -cne $text -and [version]$identity.Version -le [version]$known.Version) { throw '0x80073CFB' }
+        $script:registry[$name] = @{ Version = $identity.Version; Text = $text }
         @{ packageName = $name; family = "${name}_abc" }
     }
-    function Unregister-Instance($PackageName) { $script:calls += "unregister $PackageName" }
+    function Unregister-Instance($PackageName) { $script:calls += "unregister $PackageName"; $script:registry.Remove($PackageName) }
     function Add-UserPath($Dir) { $script:calls += 'path-add' }
     function Remove-UserPath($Dir) { $script:calls += 'path-remove' }
 }

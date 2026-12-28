@@ -150,3 +150,17 @@ Test-That 'the real packaging functions refuse to run under tests and for the ma
     $b = ''; try { Unregister-Instance 'x' } catch { $b = $_.Exception.Message }
     Assert-Equal $true ($a -like '*test*' -and $b -like '*test*')
 }
+
+Test-That 'repair succeeds when the rebuilt manifest differs at the same app version' {
+    . $script:Fakes
+    $null = New-Work
+    $state = Get-State 'Work'
+    $manifest = Join-Path $state.appDir 'AppxManifest.xml'
+    $script:registry[$state.packageName] = @{ Version = '1.2.3.4'; Text = 'an earlier, different manifest' }
+    Assert-Equal 'ok' (Repair-Instance 'Work').code
+    Assert-Equal '1.2.3.5' ([xml](Get-Content -LiteralPath $manifest -Raw)).Package.Identity.Version
+    Assert-Equal '1.0.0.0' (Get-State 'Work').sourceVersion
+    Assert-Equal 'ok' (Repair-Instance 'Work').code
+    Assert-Equal '1.2.3.6' $script:registry[$state.packageName].Version
+    Clear-Env
+}

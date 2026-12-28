@@ -11,6 +11,7 @@ No release is made while an item marked **open** can lose data or sign-in.
 | Does creating an instance with this engine work? | yes | app 20.3155.2.0, one PC: created, listed as healthy |
 | Does repairing an existing instance keep its data? | yes | same PC: files and folder links intact afterwards |
 | Does the sign-in link reach the right app? | yes | one PC, app 20.3155.2.0: a new instance signed in to a second account |
+| Does changing the color in the app's Edit screen rebuild the instance? | yes | same PC, installed build: changed and changed back; icons on the taskbar and tray were not looked at |
 | Can the app's file system exclusions be removed, so data stays in the package? | **open** | |
 | Is the hidden Start entry plus our shortcut correct, with icon and name? | **open** | |
 | Two extra instances side by side; a second PC; Windows Home | **open** | |

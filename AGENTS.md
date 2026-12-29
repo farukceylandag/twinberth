@@ -19,7 +19,7 @@ is the single source for any assistant working in the repository. `docs/design.m
 - Never read, copy or move sign-in tokens or credential files.
 - Never put Anthropic's files, pictures or fonts in the repository or the installer. Read them at run time
   from the user's own install.
-- Never delete what the tool did not create, never delete through folder links, never force-close an app,
+- Never delete what the tool did not create, never delete through folder links, never force-close an app (the one exception is in `docs/design.md`),
   never ask for administrator rights.
 - No telemetry. No rotating accounts around usage limits.
 - Never run the real engine or `Add-AppxPackage` / `Remove-AppxPackage` to try something out. Tests use the

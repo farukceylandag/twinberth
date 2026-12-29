@@ -168,3 +168,31 @@ Test-That 'the main app can be opened too, and never through an instance launche
     Assert-Equal '1|1' "$($script:main)|$($script:opened)"
     Clear-Env
 }
+
+Test-That 'a refused alias is tried again after the package is activated once' {
+    $script:calls = @()
+    function Start-AliasProcess($Alias, $DataDir) {
+        $script:calls += 'alias'
+        if ($script:calls.Count -eq 1) { throw 'the process has no package identity' }
+    }
+    function Start-PackageOnce($Family, $DataDir) {
+        $script:calls += "activate $Family"
+        $script:primed = $DataDir
+        $null = New-Item -ItemType Directory $DataDir
+    }
+    Start-InstanceAlias 'work.exe' 'C:\data' 'Work_abc' $false
+    Assert-Equal 'alias,activate Work_abc,alias' ($script:calls -join ',')
+    # The forced close must never touch the signed-in profile.
+    Assert-Equal $false ($script:primed -eq 'C:\data')
+    Assert-Equal $false (Test-Path -LiteralPath $script:primed)
+}
+
+Test-That 'a working alias, or a running app, is never activated' {
+    $script:activated = 0
+    function Start-PackageOnce($Family, $DataDir) { $script:activated++ }
+    function Start-AliasProcess($Alias, $DataDir) { }
+    Start-InstanceAlias 'work.exe' 'C:\data' 'Work_abc' $false
+    function Start-AliasProcess($Alias, $DataDir) { throw 'refused' }
+    $told = try { Start-InstanceAlias 'work.exe' 'C:\data' 'Work_abc' $true; 'no error' } catch { $_.Exception.Message }
+    Assert-Equal '0|refused' "$($script:activated)|$told"
+}

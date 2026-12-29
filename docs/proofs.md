@@ -18,7 +18,8 @@ No release is made while an item marked **open** can lose data or sign-in.
 | Does the sign-in link reach an instance that has its own data folder? | **open** | tried only with 0.1.0 |
 | Does the tray show the colored mark? | **open** | the icon files are checked by a test; not seen on a taskbar |
 | Does Connect Account sign in and warn about a shared account? | **open** | tested with a stand-in for Claude Code |
-| Does a rename reach the shortcuts and the app? | **open** | tested with a stand-in for Windows packaging |
+| Does a rename reach the shortcuts and the app? | **open** | one PC: rebuilt, listed and the desktop shortcut renamed; the renamed app was not started from it |
+| Does an app start from its shortcut right after Repair? | **open** | one PC: it did not, "The process has no package identity"; the package itself could still be activated by Windows |
 | Does an installed app update itself from a new release? | **open** | needs a release after 0.1.1 |
 | A second PC; Windows Home | **open** | |
 | Claude in Chrome and resuming a shared chat from an instance | **open** | the shared chat folder is the same one; resuming was not tried |

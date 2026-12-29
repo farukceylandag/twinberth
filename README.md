@@ -32,6 +32,9 @@ For every instance you choose, separately for chat history and for rules and plu
 | `main` | the same as your main `~/.claude` folder |
 | another instance | the same as that instance |
 
+A shared chat started under another account cannot be resumed in place: Claude Code asks you to continue it
+as a copy (`claude --resume <id> --fork-session`), which sends its history under the account you resume with.
+
 Sign-in is never shared, and Twinberth never reads, copies or moves sign-in tokens or credential files. To show
 which Claude Code account an app uses, it asks Claude Code (`claude auth status`); it does not store the answer.
 

@@ -59,3 +59,10 @@ macOS and Linux, switching accounts inside one window, merging the desktop apps'
 ## Interface
 Plain HTML, CSS and ES modules in a Tauri window. The shell accepts a fixed set of requests and hands them to
 the engine. Vendor pictures are read from the user's own install while running, never stored here.
+
+## Activating a package once
+
+After a package is registered again, Windows can refuse its execution alias until the package has been
+activated once. The launcher then activates it with an empty data folder, ends that process and starts the
+alias. This is the only process Twinberth ends by force: it started it itself seconds before, and it has
+no user data.

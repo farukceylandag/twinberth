@@ -3,6 +3,8 @@
 **Fixes a fault in 0.1.0:** two extra apps could not run side by side. Opening the second one brought up
 the first. If you use 0.1.0, update, then press **Repair** once on each app (quit it first).
 
+**Also fixed:** an app could fail to start right after **Repair** ("no package identity").
+
 - New: rename an app; the tray shows the Claude mark in the color of each app; connect a Claude Code
   account from the window, with a warning when the same account is used elsewhere.
 - Fixed: an app that cannot be started says why.

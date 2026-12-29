@@ -41,6 +41,7 @@ export const text = {
   changes: [
     ['fix', 'Two extra apps now run side by side. Opening one no longer brings up the other.'],
     ['fix', 'An app that cannot be started now says why.'],
+    ['fix', 'An app now starts right after Repair.'],
     ['feature', 'Twinberth tells you about a newer version and installs it in one click.'],
     ['feature', 'Open the regular Claude Desktop from its page.'],
     ['feature', 'Rename an app from the Edit screen.'],

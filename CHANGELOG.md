@@ -14,6 +14,7 @@
 
 - Two extra apps run side by side: each one now has its own data folder, so opening one no longer brings up the other.
 - An app that cannot be started says why.
+- An app starts right after Repair; Windows could refuse it until the next activation.
 
 ## 0.1.0 (2026-12-28)
 

@@ -23,9 +23,53 @@ function Unregister-Instance([string]$PackageName, [string]$AppDir) {
     $package | Remove-AppxPackage -ErrorAction Stop
 }
 
-function Start-InstanceAlias([string]$Alias, [string]$DataDir) {
+function Start-AliasProcess([string]$Alias, [string]$DataDir) {
     # Windows PowerShell does not quote arguments itself, and the profile path may contain spaces.
     Start-Process (Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\$Alias") -ArgumentList "--user-data-dir=`"$DataDir`""
+}
+
+# Activation through the Windows shell does not pass CLAUDE_CONFIG_DIR on, so this start is only there to
+# make Windows accept the alias. It gets an empty data folder: the process is ours, seconds old and never
+# touches the signed-in profile, so ending it loses nothing.
+function Start-PackageOnce([string]$Family, [string]$DataDir) {
+    if (-not ('Twinberth.Activation' -as [type])) {
+        Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+namespace Twinberth {
+    [ComImport, Guid("2e941141-7f97-4756-ba1d-9decde894a3d"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IActivationManager {
+        void ActivateApplication([MarshalAs(UnmanagedType.LPWStr)] string appId, [MarshalAs(UnmanagedType.LPWStr)] string arguments, int options, out uint processId);
+    }
+    [ComImport, Guid("45BA127D-10A8-46EA-8AB7-56EA9078943C")]
+    public class ActivationManager { }
+    public static class Activation {
+        public static int Start(string appId, string arguments) {
+            uint processId;
+            ((IActivationManager)new ActivationManager()).ActivateApplication(appId, arguments, 0, out processId);
+            return (int)processId;
+        }
+    }
+}
+"@
+    }
+    $id = [Twinberth.Activation]::Start("$Family!Claude", "--user-data-dir=`"$DataDir`"")
+    Start-Sleep -Seconds 3
+    Stop-Process -Id $id -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Seconds 3
+}
+
+# After a package is registered again, Windows can refuse its alias ("no package identity") until the
+# package has been activated once.
+function Start-InstanceAlias([string]$Alias, [string]$DataDir, [string]$Family, [bool]$Running) {
+    try { Start-AliasProcess $Alias $DataDir }
+    catch {
+        if ($Running) { throw }
+        $empty = Join-Path ([IO.Path]::GetTempPath()) "twinberth-activate-$([guid]::NewGuid().ToString('N'))"
+        try { Start-PackageOnce $Family $empty }
+        finally { Remove-Item -LiteralPath $empty -Recurse -Force -ErrorAction SilentlyContinue }
+        Start-AliasProcess $Alias $DataDir
+    }
 }
 
 function Start-MainApp {

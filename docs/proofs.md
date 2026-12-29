@@ -20,6 +20,6 @@ No release is made while an item marked **open** can lose data or sign-in.
 | Does Connect Account sign in and warn about a shared account? | **open** | tested with a stand-in for Claude Code |
 | Does a rename reach the shortcuts and the app? | yes | one PC: rebuilt and listed under the new name, the desktop shortcut renamed, the app started from it; the window title was not looked at |
 | Does an app start from its shortcut right after Repair? | yes | one PC, 0.1.1: Windows refused the alias ("no package identity") until the package had been activated once; the launcher now does that. An adopted and a created instance were repaired and both started |
-| Does an installed app update itself from a new release? | **open** | needs a release after 0.1.1 |
+| Does an installed app update itself from a new release? | yes | one PC: a build numbered 0.1.0 offered the published 0.1.1, **Update Now** installed it and the app started again |
 | A second PC; Windows Home | **open** | |
 | Claude in Chrome and resuming a shared chat from an instance | **open** | the shared chat folder is the same one; resuming was not tried |
